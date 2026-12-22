@@ -1,10 +1,10 @@
-import { History, House, Play, Plus, Settings2, Zap } from "lucide-react";
+import { History, House, Play, Settings2, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { getState, subscribe, useStore } from "./store";
 import * as store from "./store";
 import { receive, send, showMain } from "./bridge";
 import { isOver, isWaiting } from "./engine";
-import { Mark, onDoubleEscape } from "./parts";
+import { onDoubleEscape } from "./parts";
 import { UndoNotice } from "./UndoNotice";
 import { Home } from "./pages/Home";
 import { Task } from "./pages/Task";
@@ -113,14 +113,10 @@ export function App() {
   return (
     <div className="shell">
       <aside>
-        <div className="brand"><Mark size={22} /><span>Tandem</span>
-          <small title="Only Organize my downloads folder changes files, after you approve the list. Samples are simulated, and your own tasks get a plan.">Preview</small></div>
-        <button className="btn new" aria-label="New task" title="New task (Ctrl K)" onClick={newTask}>
-          <Plus size={16} aria-hidden="true" /><span>New task</span><kbd>Ctrl K</kbd>
-        </button>
         <nav aria-label="Main">
           {[HOME, ...(live || draft || organize || page === "task" ? [TASK] : []), ...PLACES, SETTINGS].map(item)}
         </nav>
+        <p className="meta" title="Only Organize my downloads folder changes files, after you approve the list. Samples are simulated, and your own tasks get a plan.">Preview. Samples are simulated.</p>
       </aside>
       {/* The key gives each page its own scroll position. */}
       <main key={page} ref={main}>

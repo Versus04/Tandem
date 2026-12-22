@@ -20,7 +20,8 @@ Stack: Tauri 2, Rust core, React + TypeScript UI, SQLite. Models only via OpenAI
 
 ## App UI (`app/`)
 
-- Look: a Mac app in a normal Windows window. Inter, glass, grouped lists, blue to press, green only for done.
+- Look: a quiet Mac-style app in a normal Windows window. Inter, glass, a floating sidebar, soft panels without borders.
+  Blue to press, green for done, amber for a question. Time is always drawn with the rail (`parts.tsx`), in ink.
   Light and dark follow Windows. Tokens are at the top of `app/src/styles.css`; use them, never raw colours.
 - `engine.ts` is the run state machine, pure and tested. Irreversible steps wait for a yes in Drive and Background,
   also when a skill replays them. No answer means skip.

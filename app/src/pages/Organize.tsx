@@ -43,12 +43,12 @@ export function Organize({ now, close }: { now: Now; close: () => void }) {
           <button className="btn" onClick={organizing.read}>Read the folder again</button>
         )}
         {now.step === "shown" && <List list={now.list} />}
-        {busy && <p className="meta">Keep Tandem open until this is done.</p>}
+        {busy && <p className="meta row"><span className="pulse" />Keep Tandem open until this is done.</p>}
         {now.step === "moved" && (
           <>
             <Problems problems={now.result.problems} />
             {last && (
-              <section className="callout quiet">
+              <section className="callout">
                 <div><h2>Not what you wanted?</h2><p>Undo puts the files back where they were.</p></div>
                 <button className="btn" onClick={organizing.undo}>Undo</button>
               </section>
@@ -71,7 +71,7 @@ function List({ list }: { list: Sorting }) {
   return (
     <>
       {list.last && (
-        <section className="callout quiet">
+        <section className="callout">
           <div>
             <h2>Undo the last time?</h2>
             <p>Tandem moved {files(list.last.files)} then. They can still go back where they were.</p>

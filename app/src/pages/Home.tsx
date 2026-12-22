@@ -1,10 +1,9 @@
-import { FolderOpen, Mail, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Page } from "../App";
 import { inApp } from "../bridge";
 import { isOver } from "../engine";
 import { isOrganize } from "../organize";
-import { ago, headline, ModeSelect, seconds, StatusBadge, StepTrack } from "../parts";
+import { ago, FasterRail, headline, Mark, ModeSelect, MODES, RunRail, seconds, StatusBadge } from "../parts";
 import { findSample, SAMPLES } from "../samples";
 import { average, matchSkill } from "../skills";
 import * as store from "../store";
@@ -35,6 +34,7 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
     <div className="page home">
       <h1>What do you want done?</h1>
       <form className="command" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <Mark size={22} />
         <label className="sr-only" htmlFor="goal">Task</label>
         <textarea id="goal" rows={1} autoFocus value={goal} placeholder="Describe it in your own words"
           aria-describedby="goal-note"
@@ -42,9 +42,8 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); }
           }} />
-        <div className={own ? "mode-slot plan-only" : "mode-slot"}>
+        <div className={own ? "plan-only" : undefined}>
           <ModeSelect value={settings.mode} onChange={(mode) => store.setSettings({ mode })} />
-          {own && <span className="meta">Plan only</span>}
         </div>
         <button className="btn primary" disabled={!goal.trim()}>
           {skill ? "Run routine" : !own ? "Start" : noModel ? "Set up a model" : "Plan it"}
@@ -52,7 +51,7 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
       </form>
       <p id="goal-note" className={error ? "note error-text" : "note"} role="status">
         {error ?? (skill ? "This is one of your routines."
-          : isReal(goal) ? "You see the list before anything moves." : !own ? "" : noModel ? "Tandem needs a model to plan your own tasks. Your text stays here while you set one up."
+          : isReal(goal) ? "You see the list before anything moves." : !own ? MODES[settings.mode].hint : noModel ? "Tandem needs a model to plan your own tasks. Your text stays here while you set one up."
           : "Tandem will show you the steps. It can't carry them out yet.")}
       </p>
       {error && draft?.waiting && (
@@ -70,7 +69,7 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
           <h2>Running now</h2>
           <button className="card link" onClick={() => go("task")}>
             <span className="row spread"><strong>{run.goal}</strong><StatusBadge run={run} /></span>
-            <StepTrack run={run} plain />
+            <RunRail run={run} first={saved.find((s) => s.id === run.skillId)?.firstMs} />
             <span className="meta">{headline(run)}</span>
           </button>
         </section>
@@ -79,12 +78,12 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
       {skills.length > 0 && (
         <section>
           <div className="row spread heading">
-            <h2>Your routines</h2>
+            <h2>Routines</h2>
             {skills.length > 4 && <button className="link-text" onClick={() => go("skills")}>See all {skills.length}</button>}
           </div>
           <ul className="list open">
             {skills.slice(0, 4).map((s) => (
-              <Choice key={s.id} icon={<Zap size={16} />} title={s.name} action="Run" onClick={() => begin(s.triggers[0]!)}
+              <Choice key={s.id} title={s.name} action="Run" onClick={() => begin(s.triggers[0]!)}
                 hint={s.replays.length ? <Faster first={s.firstMs} now={average(s.replays)} /> : "Ready to run"} />
             ))}
           </ul>
@@ -96,7 +95,7 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
           <h2>Ready to use</h2>
           <ul className="list open">
             {real.map((s) => (
-              <Choice key={s.goal} icon={<FolderOpen size={16} />} title={s.goal} action="Open"
+              <Choice key={s.goal} title={s.goal} action="Open"
                 hint="You see the list before anything moves" onClick={() => begin(s.goal)} />
             ))}
           </ul>
@@ -111,8 +110,7 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
           </div>
           <ul className="list open">
             {samples.map((s) => (
-              <Choice key={s.goal} icon={s.app === "Outlook" ? <Mail size={16} /> : <FolderOpen size={16} />}
-                title={s.goal} hint={`${s.steps.length} steps in ${s.app}`} action="Try" onClick={() => begin(s.goal)} />
+              <Choice key={s.goal} title={s.goal} hint={`${s.steps.length} steps in ${s.app}`} action="Try" onClick={() => begin(s.goal)} />
             ))}
           </ul>
         </section>
@@ -139,24 +137,21 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
 
 function Faster({ first, now }: { first: number; now: number }) {
   return (
-    <span className="row num">
-      {seconds(now)}, first time {seconds(first)}
-      <span className="duo" aria-hidden="true">
-        <i className="bar-first" /><i className="bar-skill" style={{ width: `${Math.min(Math.max((now / first) * 100, 4), 100)}%` }} />
-      </span>
+    <span className="faster num">
+      <FasterRail first={first} now={now} />
+      <span>{seconds(now)} <span className="meta">was {seconds(first)}</span></span>
     </span>
   );
 }
 
-function Choice({ icon, title, hint, action, onClick }: {
-  icon: ReactNode; title: string; hint: ReactNode; action: string; onClick: () => void;
+function Choice({ title, hint, action, onClick }: {
+  title: string; hint: ReactNode; action: string; onClick: () => void;
 }) {
   return (
     <li>
       <button onClick={onClick}>
-        <span className="row" aria-hidden="true">{icon}</span>
         <span className="grow">{title}</span>
-        <span className="meta hint">{hint}</span>
+        <span className="meta">{hint}</span>
         <span className="go">{action}</span>
       </button>
     </li>

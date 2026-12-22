@@ -56,10 +56,10 @@ export function HistoryPage({ go, opened }: { go: (page: Page) => void; opened: 
       </header>
       <div className="page">
         {history.length === 0 ? (
-          <Empty icon={<History size={18} />} title="No tasks yet">Everything Tandem does is listed here. It stays on this computer.</Empty>
+          <Empty icon={<History aria-hidden="true" />} title="No tasks yet">Everything Tandem does is listed here. It stays on this computer.</Empty>
         ) : (
-          <table>
-            <thead><tr><th>Task</th><th>When</th><th>Result</th></tr></thead>
+          <div className="history"><table>
+            <thead><tr><th>Task</th><th>When</th><th>Took</th><th>Result</th></tr></thead>
             <tbody>
               {history.map((r) => (
                 <Fragment key={r.id}>
@@ -68,13 +68,14 @@ export function HistoryPage({ go, opened }: { go: (page: Page) => void; opened: 
                   <td><button className="row" aria-expanded={open === r.id} onClick={(e) => { e.stopPropagation(); toggle(r.id); }}>
                     <ChevronRight size={14} className="chevron" aria-hidden="true" /><strong>{r.goal}</strong></button>{r.skillId && <span className="tag">Routine</span>}</td>
                   <td>{ago(r.startedAt)}</td>
+                  <td className="num">{seconds(r.spent)}</td>
                   <td><StatusBadge run={r} /></td>
                 </tr>
-                {open === r.id && <tr><td colSpan={3}><Record run={r} go={go} /></td></tr>}
+                {open === r.id && <tr><td colSpan={4}><Record run={r} go={go} /></td></tr>}
                 </Fragment>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
     </>

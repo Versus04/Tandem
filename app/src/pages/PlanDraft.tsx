@@ -89,7 +89,7 @@ export function PlanDraft({ close }: { close: () => void }) {
           </section>
         )}
         {draft.stopped && sent && (
-          <section className="callout quiet" role="status">
+          <section className="callout" role="status">
             <div><h2>You stopped waiting</h2><p>{alreadySent(sent)} Tandem will ignore the answer.</p></div>
           </section>
         )}
