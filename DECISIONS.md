@@ -18,6 +18,7 @@
 | 2026-12-22 | Planner works in dry run only, with any OpenAI-compatible service | Useful before a VM exists, and no lock-in to one model |
 | 2026-12-22 | The exact request is shown before every send, not only the first | Each window holds different private text |
 | 2026-12-22 | The model sees one window the person picks, as text, never a picture | Least data that can still make a plan |
+| 2026-12-22 | Readable app names are for display only | Blocking and requests keep using the process name, which stays visible on hover |
 
 ## Open
 

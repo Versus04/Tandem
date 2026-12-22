@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { openApps, previewPlan, type OpenApp, type Preview } from "../bridge";
-import { windowName } from "../names";
 import * as store from "../store";
 import { useStore } from "../store";
 
@@ -60,7 +59,7 @@ export function PlanDraft({ close }: { close: () => void }) {
           <select id="draft-window" value={window ?? ""} disabled={draft.waiting}
             onChange={(e) => setWindow(e.target.value ? Number(e.target.value) : null)}>
             <option value="">No window, plan from the task alone</option>
-            {apps.map((a) => <option key={a.window} value={a.window}>{windowName(a.title, a.process)}</option>)}
+            {apps.map((a) => <option key={a.window} value={a.window}>{a.title} ({a.process})</option>)}
           </select>
           <p className="meta">Pick the app this task starts in. The model gets the names and text in it, never a picture or a password.</p>
         </div>
