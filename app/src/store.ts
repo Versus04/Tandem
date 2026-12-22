@@ -161,12 +161,12 @@ export function setDraftGoal(goal: string) {
 export const setDraftApp = (app: OpenApp | null) => changeDraft({ app });
 export const setAnswer = (answer: string) => changeDraft({ answer });
 
-/** Adds the model's question and the person's answer to the task. Sends nothing. */
+/** Adds the person's answer to the task. Sends nothing. The model's question stays out:
+ * screen text can shape it, and the planner takes orders from the task. */
 export function addAnswer() {
   const { goal, question, answer } = state.draft ?? {};
   if (!goal || !question || !answer?.trim()) return;
-  // On one line, so a question can't pass for an answer.
-  setDraftGoal(`${goal.trim()}\n\nThe model asked: ${question.replace(/\s+/g, " ").trim()}\nMy answer: ${answer.trim()}`);
+  setDraftGoal(`${goal.trim()}\n\nMore detail: ${answer.trim()}`);
   changeDraft({ question: undefined, answer: undefined });
 }
 

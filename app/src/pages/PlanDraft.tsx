@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { openApps, previewPlan, type OpenApp, type Preview } from "../bridge";
+import { windowName } from "../names";
 import * as store from "../store";
 import { useStore, type Sent } from "../store";
 
@@ -82,7 +83,7 @@ export function PlanDraft({ close }: { close: () => void }) {
                     value={draft.answer ?? ""} onChange={(e) => store.setAnswer(e.target.value)} />
                   <button className="btn" disabled={!unadded || !goal.trim()}>Add to task</button>
                 </div>
-                <p id="answer-note" className="meta">This adds the question and your answer to the task below. Nothing is sent yet.</p>
+                <p id="answer-note" className="meta">This adds your answer to the task below, not the question, so answer in full words. Nothing is sent yet.</p>
               </form>
             </div>
           </section>
@@ -103,8 +104,8 @@ export function PlanDraft({ close }: { close: () => void }) {
             aria-invalid={problem !== null && app !== null} aria-describedby={problem ? "draft-problem window-note" : "window-note"}
             onChange={(e) => store.setDraftApp(apps.find((a) => a.window === Number(e.target.value)) ?? null)}>
             <option value="">No window, plan from the task alone</option>
-            {app && !apps.some((a) => a.window === app.window) && <option value={app.window}>{app.title} ({app.process})</option>}
-            {apps.map((a) => <option key={a.window} value={a.window}>{a.title} ({a.process})</option>)}
+            {app && !apps.some((a) => a.window === app.window) && <option value={app.window}>{windowName(app.title, app.process)}</option>}
+            {apps.map((a) => <option key={a.window} value={a.window}>{windowName(a.title, a.process)}</option>)}
           </select>
           {noList && !waiting && (
             <p className="error-text" role="alert">

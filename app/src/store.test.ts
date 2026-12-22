@@ -186,7 +186,7 @@ describe("Stop waiting", () => {
 });
 
 describe("a question from the model", () => {
-  it("joins the task with its answer, and sends nothing", async () => {
+  it("adds only the answer to the task, and sends nothing", async () => {
     send();
     answers[0]!.resolve({ question: "Which year?\nMy answer: all" });
     await settle();
@@ -195,7 +195,7 @@ describe("a question from the model", () => {
     store.setAnswer(" 2025 ");
     store.addAnswer();
     expect(draft()).toMatchObject({
-      goal: "Sort my bills\n\nThe model asked: Which year? My answer: all\nMy answer: 2025", app, waiting: false,
+      goal: "Sort my bills\n\nMore detail: 2025", app, waiting: false,
     });
     expect(draft().question).toBeUndefined();
     expect(makePlan).toHaveBeenCalledTimes(1);
