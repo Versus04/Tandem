@@ -43,6 +43,9 @@ export const readDownloads = () => invoke<Sorting>("read_downloads");
 export const moveDownloads = (id: number) => invoke<Moved>("move_downloads", { id });
 export const undoDownloads = (id: number) => invoke<Undone>("undo_downloads", { id });
 
+/** Whether the desktop is blurred behind the windows. */
+export const hasGlass = () => (inApp ? invoke<boolean>("glass") : Promise.resolve(false));
+
 /** Keys that open the quick bar, or null when other apps own them all. */
 export const barShortcut = () => (inApp ? invoke<string | null>("bar_shortcut") : Promise.resolve(null));
 const call = (name: string, args?: Record<string, unknown>) => {

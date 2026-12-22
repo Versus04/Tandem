@@ -3564,6 +3564,7 @@ dependencies = [
  "anyhow",
  "serde",
  "windows 0.101.0",
+ "windows-version",
 ]
 
 [[package]]

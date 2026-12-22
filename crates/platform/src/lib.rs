@@ -18,6 +18,25 @@ mod windows_impl;
 #[cfg(windows)]
 pub use windows_impl::WindowsPlatform;
 
+/// Whether the system can blur what is behind a window without slowing it down.
+/// Windows 11 22H2 and later. The older way makes windows lag while they are dragged.
+pub fn has_glass() -> bool {
+    #[cfg(windows)]
+    return windows_version::OsVersion::current().build >= 22621;
+    #[cfg(not(windows))]
+    false
+}
+
+/// Windows paints glass flat grey in a window that is not in front. This keeps the glass by
+/// always drawing the frame as active. Focus itself does not change.
+/// Call it once, on the thread that made `window`.
+pub fn keep_glass(window: WindowId) {
+    #[cfg(windows)]
+    windows_impl::keep_frame_active(window);
+    #[cfg(not(windows))]
+    let _ = window;
+}
+
 /// Screen rectangle in physical pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Rect {
