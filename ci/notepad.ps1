@@ -7,11 +7,16 @@ $ui = [System.Windows.Automation.AutomationElement]
 $scope = [System.Windows.Automation.TreeScope]
 
 function Find-Element($root, [scriptblock]$fits, [string]$what) {
-    foreach ($try in 1..40) {
+    foreach ($try in 1..20) {
         foreach ($e in $root.FindAll($scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
             if (& $fits $e.Current) { return $e }
         }
         Start-Sleep -Milliseconds 500
+    }
+    'On screen:' | Out-Host
+    foreach ($e in $root.FindAll($scope::Subtree, [System.Windows.Automation.Condition]::TrueCondition)) {
+        $c = $e.Current
+        "  $($c.ControlType.ProgrammaticName) | $($c.ClassName) | $($c.AutomationId) | $($c.Name)" | Out-Host
     }
     throw "Not found: $what"
 }
