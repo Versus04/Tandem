@@ -18,19 +18,19 @@ export function Task({ go }: { go: (page: Page) => void }) {
       <>
         <header><h1>Current task</h1></header>
         <div className="page">
-          <Empty title="Nothing is running">
-            Describe a task on the home page and follow it here, step by step.
+          <Empty icon={<Play size={18} />} title="Nothing is running"
+            action={<button className="btn primary" onClick={() => go("home")}>New task</button>}>
+            Start a task and follow it here, step by step.
           </Empty>
-          <button className="btn primary" onClick={() => go("home")}>New task</button>
         </div>
       </>
     );
 
   const paused = run.state === "paused";
   const over = isOver(run);
-  const acts = run.mode === "drive" || run.mode === "background";
   const last = stoppedAt(run);
   const done = run.steps.filter((s) => s.state === "done").length;
+  const at = run.steps.findIndex((s) => s.state === "active");
   return (
     <>
       <header>
@@ -47,14 +47,15 @@ export function Task({ go }: { go: (page: Page) => void }) {
           </div>
         )}
       </header>
-      <div className="page wide">
+      <div className="page">
         <section className="progress">
           <div className="row spread">
-            <p className="now">{isAsking(run) ? "Waiting for your OK" : run.state === "guide" ? "Waiting for you" : headline(run)}</p>
-            <span className="meta num">{done} of {run.steps.length} steps, {seconds(run.spent)}</span>
+            <p className="now">{isAsking(run) ? "Waiting for your OK" : run.state === "guide" ? "Waiting for you"
+              : !over && at >= 0 ? `Step ${at + 1} of ${run.steps.length}` : headline(run)}</p>
+            <span className="meta num">{over && `${done} of ${run.steps.length} steps, `}{seconds(run.spent)}</span>
           </div>
-          <StepTrack run={run} />
-          <Legend run={run} />
+          <StepTrack run={run} plain />
+          <p className="meta">Simulated, so nothing on your computer changes.{!over && <> Press <kbd>Esc</kbd> twice to stop.</>}</p>
         </section>
         <ConfirmCard run={run} onYes={store.confirm} onNo={store.deny} />
         {run.state === "guide" && (
@@ -64,21 +65,16 @@ export function Task({ go }: { go: (page: Page) => void }) {
           </section>
         )}
         <Finished run={run} go={go} />
-        <div className="split">
-          <section>
-            <h2>Steps</h2>
-            <ol className="steps">{run.steps.map((s, i) => <StepRow key={i} step={s} dry={run.mode === "dry"} stopped={s === last} />)}</ol>
-          </section>
-          <section>
-            <h2>Details</h2>
-            <dl className="details">
-              <div><dt>App</dt><dd>{run.app}</dd></div>
-              <div><dt>Mode</dt><dd>{MODES[run.mode].name}{!over && <small>{MODES[run.mode].hint}</small>}</dd></div>
-              {!over && acts && <div><dt>Asks first</dt><dd>Before it sends, deletes, pays or submits</dd></div>}
-              {!over && <div><dt>Stop any time</dt><dd>Press <kbd>Esc</kbd> twice in Tandem</dd></div>}
-            </dl>
-          </section>
-        </div>
+        <section>
+          <h2>Steps</h2>
+          <ol className="steps">{run.steps.map((s, i) => <StepRow key={i} step={s} dry={run.mode === "dry"} stopped={s === last} />)}</ol>
+        </section>
+        <details className="how">
+          <summary>Details</summary>
+          <StepTrack run={run} />
+          <Legend run={run} />
+          <p className="meta">{MODES[run.mode].name}, in {run.app}. {MODES[run.mode].hint}</p>
+        </details>
       </div>
     </>
   );
@@ -90,15 +86,16 @@ function StepRow({ step, dry, stopped }: { step: Step; dry: boolean; stopped: bo
   return (
     <li className={step.state}>
       <button onClick={() => setOpen(!open)} disabled={!started} aria-expanded={started ? open : undefined}>
-        <span className={`node ${step.handler}`}>
-          {step.state === "done" && <Check size={12} aria-hidden="true" />}
-          {step.state === "skipped" && <Minus size={12} aria-hidden="true" />}
+        <span className="node">
+          {step.state === "done" && <Check size={11} strokeWidth={3} aria-hidden="true" />}
+          {step.state === "skipped" && <Minus size={11} aria-hidden="true" />}
         </span>
         <span className="grow">{step.title}{step.state === "skipped" && <span className="meta"> ({stopped ? "stopped here" : "skipped"})</span>}</span>
-        <span className="meta by">{step.handler === "cloud" && <Cloud size={12} aria-hidden="true" />}{HANDLERS[step.handler]}</span>
+        {step.handler === "cloud" && <span className="meta by"><Cloud size={12} aria-hidden="true" />Cloud</span>}
+        {started && <span className="meta num">{seconds(step.spent)}</span>}
         <ChevronRight size={14} className="chevron" aria-hidden="true" />
       </button>
-      {open && <p className="log">{step.log}<span>{seconds(step.spent)}</span></p>}
+      {open && <p className="log">{step.log}<span>{HANDLERS[step.handler]}</span></p>}
     </li>
   );
 }
@@ -120,8 +117,8 @@ function Finished({ run, go }: { run: Run; go: (page: Page) => void }) {
     const mode = settings.mode === "background" ? "background" : "drive";
     return (
       <section className="callout quiet">
-        <div><h2>Do it for real?</h2><p>{MODES[mode].hint} It still asks before anything that can't be undone.</p></div>
-        <button className="btn primary" onClick={() => again(mode)}>Run in {MODES[mode].name}</button>
+        <div><h2>Do it for real?</h2><p>{MODES[mode].hint} Tandem still asks before anything that can't be undone.</p></div>
+        <button className="btn primary" onClick={() => again(mode)}>{MODES[mode].name}</button>
       </section>
     );
   }
@@ -136,23 +133,24 @@ function Finished({ run, go }: { run: Run; go: (page: Page) => void }) {
       </section>
     );
   const skill = skills.find((s) => s.id === run.skillId);
-  if (skill && skill.replays.length > 0)
+  if (skill && skill.replays.length > 0) {
+    const times = Math.floor(skill.firstMs / run.spent);
     return (
       <section className="callout">
         <div>
-          <h2>Done in {seconds(run.spent)}, without a model</h2>
-          <p>The first time took {seconds(skill.firstMs)}.</p>
+          <h2>{times >= 2 ? `${times} times faster than the first time` : `Done in ${seconds(run.spent)}`}</h2>
           <Compare first={skill.firstMs} replay={average(skill.replays)} />
         </div>
       </section>
     );
+  }
   if (skills.some((s) => s.id === `skill-${run.id}`))
     return (
       <section className="callout">
-        <div><h2>Skill saved</h2><p>Ask for “{run.goal}” again and it runs without a model.</p></div>
+        <div><h2>Routine saved</h2><p>Run it from Home with one click.</p></div>
         <div className="row">
-          <button className="btn" onClick={() => go("skills")}>View skills</button>
-          <button className="btn primary" onClick={() => store.startTask(run.goal)}>Run skill</button>
+          <button className="btn" onClick={() => go("skills")}>View routines</button>
+          <button className="btn primary" onClick={() => store.startTask(run.goal)}>Run it now</button>
         </div>
       </section>
     );
@@ -161,9 +159,9 @@ function Finished({ run, go }: { run: Run; go: (page: Page) => void }) {
     <section className="callout">
       <div>
         <h2>Do this often?</h2>
-        <p>Save these {run.steps.length} steps as a skill. Next time they run without a model.</p>
+        <p>Save it as a routine. Next time it takes one click and runs faster.</p>
       </div>
-      <button className="btn primary" onClick={() => store.saveSkill(run)}>Save as skill</button>
+      <button className="btn primary" onClick={() => store.saveSkill(run)}>Save as routine</button>
     </section>
   );
 }
@@ -173,7 +171,7 @@ export function Compare({ first, replay }: { first: number; replay: number | nul
     <dl className="compare">
       <div><dt>First run</dt><dd><i className="bar-first" style={{ width: "100%" }} /></dd><dd className="num">{seconds(first)}</dd></div>
       <div>
-        <dt>Skill</dt>
+        <dt>Now</dt>
         <dd>{replay !== null && <i className="bar-skill" style={{ width: `${Math.max((replay / first) * 100, 2)}%` }} />}</dd>
         <dd className="num">{replay === null ? "Not run yet" : seconds(replay)}</dd>
       </div>

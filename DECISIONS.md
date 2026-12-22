@@ -8,6 +8,9 @@
 | 2026-12-22 | Grounding samples get their correct boxes from the element tree | No hand labelling, and boxes match the pixels |
 | 2026-12-22 | UI built before phase 0 finished, on the Vektor design from the DeskAgent project | Shubham's choice |
 | 2026-12-22 | Show who handled each step (skill, quick command, local or cloud model), sized by time | Makes "faster with use" visible, which is the wedge |
+| 2026-12-22 | Who handled each step moved behind "Details". Home shows how much faster each routine got | Model names mean little to most people, time saved does |
+| 2026-12-22 | The UI says "routine" where the code says skill, and modes are plain sentences ("Do it for me") | People should not have to learn words before they can use it |
+| 2026-12-22 | Apps moved into Settings, and Current task shows only while there is one | Three places to go instead of six |
 | 2026-12-22 | A confirmation with no answer in 30 s skips the step | Silence must never mean yes |
 | 2026-12-22 | A skill runs only on its exact phrases (case and punctuation ignored) | A loose match could run the wrong routine |
 | 2026-12-22 | UI state is in the webview's local storage for now | SQLite comes with the real activity log in phase 1 |
@@ -24,6 +27,7 @@
 | 2026-12-22 | Only the person's answer joins the task, never the model's question | Screen text can shape the question, and the planner follows the task |
 | 2026-12-22 | The model sees one window the person picks, as text, never a picture | Least data that can still make a plan |
 | 2026-12-22 | Readable app names are for display only | Blocking and requests keep using the process name, which stays visible on hover |
+| 2026-12-22 | Own look instead of the Vektor design: Windows system font, neutral greys, one green, compact rows, light and dark | The warm background, clay accent and big prompt box looked like a generated web page, not a Windows app |
 
 ## Open
 
