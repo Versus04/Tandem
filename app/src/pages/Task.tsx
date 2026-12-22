@@ -30,6 +30,7 @@ export function Task({ go }: { go: (page: Page) => void }) {
   const over = isOver(run);
   const last = stoppedAt(run);
   const done = run.steps.filter((s) => s.state === "done").length;
+  const at = run.steps.findIndex((s) => s.state === "active");
   return (
     <>
       <header>
@@ -49,8 +50,9 @@ export function Task({ go }: { go: (page: Page) => void }) {
       <div className="page">
         <section className="progress">
           <div className="row spread">
-            <p className="now">{isAsking(run) ? "Waiting for your OK" : run.state === "guide" ? "Waiting for you" : headline(run)}</p>
-            <span className="meta num">{done} of {run.steps.length} steps, {seconds(run.spent)}</span>
+            <p className="now">{isAsking(run) ? "Waiting for your OK" : run.state === "guide" ? "Waiting for you"
+              : !over && at >= 0 ? `Step ${at + 1} of ${run.steps.length}` : headline(run)}</p>
+            <span className="meta num">{over && `${done} of ${run.steps.length} steps, `}{seconds(run.spent)}</span>
           </div>
           <StepTrack run={run} plain />
           <p className="meta">Simulated, so nothing on your computer changes.{!over && <> Press <kbd>Esc</kbd> twice to stop.</>}</p>
@@ -85,14 +87,15 @@ function StepRow({ step, dry, stopped }: { step: Step; dry: boolean; stopped: bo
     <li className={step.state}>
       <button onClick={() => setOpen(!open)} disabled={!started} aria-expanded={started ? open : undefined}>
         <span className="node">
-          {step.state === "done" && <Check size={12} aria-hidden="true" />}
-          {step.state === "skipped" && <Minus size={12} aria-hidden="true" />}
+          {step.state === "done" && <Check size={11} strokeWidth={3} aria-hidden="true" />}
+          {step.state === "skipped" && <Minus size={11} aria-hidden="true" />}
         </span>
         <span className="grow">{step.title}{step.state === "skipped" && <span className="meta"> ({stopped ? "stopped here" : "skipped"})</span>}</span>
         {step.handler === "cloud" && <span className="meta by"><Cloud size={12} aria-hidden="true" />Cloud</span>}
+        {started && <span className="meta num">{seconds(step.spent)}</span>}
         <ChevronRight size={14} className="chevron" aria-hidden="true" />
       </button>
-      {open && <p className="log">{step.log}<span>{HANDLERS[step.handler]}, {seconds(step.spent)}</span></p>}
+      {open && <p className="log">{step.log}<span>{HANDLERS[step.handler]}</span></p>}
     </li>
   );
 }

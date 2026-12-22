@@ -105,7 +105,7 @@ export function App() {
   const item = ([id, label, Icon]: Item) => (
     <button key={id} aria-label={label} title={label} onClick={() => go(id)}
       aria-current={page === id || (id === "settings" && page === "apps") ? "page" : undefined}>
-      <Icon size={18} aria-hidden="true" />
+      <Icon size={16} aria-hidden="true" />
       <span>{label}</span>
       {id === "task" && live && <i className="pulse" />}
     </button>
@@ -113,7 +113,7 @@ export function App() {
   return (
     <div className="shell">
       <aside>
-        <div className="brand"><Mark /><span>Tandem</span>
+        <div className="brand"><Mark size={22} /><span>Tandem</span>
           <small title="Samples are simulated and your own tasks get a plan. Tandem doesn't click or change anything yet.">Preview</small></div>
         <button className="btn new" aria-label="New task" title="New task (Ctrl K)" onClick={newTask}>
           <Plus size={16} aria-hidden="true" /><span>New task</span><kbd>Ctrl K</kbd>

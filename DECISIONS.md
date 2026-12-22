@@ -27,6 +27,7 @@
 | 2026-12-22 | Only the person's answer joins the task, never the model's question | Screen text can shape the question, and the planner follows the task |
 | 2026-12-22 | The model sees one window the person picks, as text, never a picture | Least data that can still make a plan |
 | 2026-12-22 | Readable app names are for display only | Blocking and requests keep using the process name, which stays visible on hover |
+| 2026-12-22 | Own look instead of the Vektor design: Windows system font, neutral greys, one green, compact rows, light and dark | The warm background, clay accent and big prompt box looked like a generated web page, not a Windows app |
 
 ## Open
 

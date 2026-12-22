@@ -20,7 +20,8 @@ Stack: Tauri 2, Rust core, React + TypeScript UI, SQLite. Models only via OpenAI
 
 ## App UI (`app/`)
 
-- Look: the Vektor design system (`../vektor/design`). Tokens are at the top of `app/src/styles.css`.
+- Look: a native Windows utility. System font, grey frame, white work area, one green that also means done.
+  Light and dark follow Windows. Tokens are at the top of `app/src/styles.css`; use them, never raw colours.
 - `engine.ts` is the run state machine, pure and tested. Irreversible steps wait for a yes in Drive and Background,
   also when a skill replays them. No answer means skip.
 - `samples.ts` holds simulated tasks. Remove it once tasks really run, with the "Preview" label in

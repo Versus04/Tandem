@@ -26,25 +26,23 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
   }
 
   return (
-    <div className={history.length || skills.length ? "page home" : "page home first"}>
-      <h1 className="display">What do you want done?</h1>
+    <div className="page home">
+      <h1>What do you want done?</h1>
       <form className="command" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <label className="sr-only" htmlFor="goal">Task</label>
-        <textarea id="goal" rows={2} autoFocus value={goal} placeholder="Describe it in your own words"
+        <textarea id="goal" rows={1} autoFocus value={goal} placeholder="Describe it in your own words"
           aria-describedby="goal-note"
           onChange={(e) => store.setTyped(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); }
           }} />
-        <div className="command-foot">
-          <div className={own ? "mode-slot plan-only" : "mode-slot"}>
-            <ModeSelect value={settings.mode} onChange={(mode) => store.setSettings({ mode })} />
-            {own && <span className="meta">Plan only</span>}
-          </div>
-          <button className="btn primary" disabled={!goal.trim()}>
-            {skill ? "Run routine" : !own ? "Start" : noModel ? "Set up a model" : "Plan it"}
-          </button>
+        <div className={own ? "mode-slot plan-only" : "mode-slot"}>
+          <ModeSelect value={settings.mode} onChange={(mode) => store.setSettings({ mode })} />
+          {own && <span className="meta">Plan only</span>}
         </div>
+        <button className="btn primary" disabled={!goal.trim()}>
+          {skill ? "Run routine" : !own ? "Start" : noModel ? "Set up a model" : "Plan it"}
+        </button>
       </form>
       <p id="goal-note" className={error ? "note error-text" : "note"} role="status">
         {error ?? (skill ? "This is one of your routines."
@@ -78,10 +76,10 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
             <h2>Your routines</h2>
             {skills.length > 4 && <button className="link-text" onClick={() => go("skills")}>See all {skills.length}</button>}
           </div>
-          <ul className="rows">
+          <ul className="list open">
             {skills.slice(0, 4).map((s) => (
-              <Choice key={s.id} icon={<Zap size={18} />} title={s.name} action="Run" onClick={() => begin(s.triggers[0]!)}
-                hint={s.replays.length ? `Takes ${seconds(average(s.replays))}. The first time took ${seconds(s.firstMs)}.` : "Ready to run"} />
+              <Choice key={s.id} icon={<Zap size={16} />} title={s.name} action="Run" onClick={() => begin(s.triggers[0]!)}
+                hint={s.replays.length ? <Faster first={s.firstMs} now={average(s.replays)} /> : "Ready to run"} />
             ))}
           </ul>
         </section>
@@ -93,9 +91,9 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
             <h2>Try a sample</h2>
             <p className="meta">Simulated, so nothing on your computer changes.</p>
           </div>
-          <ul className="rows">
+          <ul className="list open">
             {samples.map((s) => (
-              <Choice key={s.goal} icon={s.app === "Outlook" ? <Mail size={18} /> : <FolderOpen size={18} />}
+              <Choice key={s.goal} icon={s.app === "Outlook" ? <Mail size={16} /> : <FolderOpen size={16} />}
                 title={s.goal} hint={`${s.steps.length} steps in ${s.app}`} action="Try" onClick={() => begin(s.goal)} />
             ))}
           </ul>
@@ -121,14 +119,26 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
   );
 }
 
+function Faster({ first, now }: { first: number; now: number }) {
+  return (
+    <span className="row num">
+      {seconds(now)}, first time {seconds(first)}
+      <span className="duo" aria-hidden="true">
+        <i className="bar-first" /><i className="bar-skill" style={{ width: `${Math.min(Math.max((now / first) * 100, 4), 100)}%` }} />
+      </span>
+    </span>
+  );
+}
+
 function Choice({ icon, title, hint, action, onClick }: {
-  icon: ReactNode; title: string; hint: string; action: string; onClick: () => void;
+  icon: ReactNode; title: string; hint: ReactNode; action: string; onClick: () => void;
 }) {
   return (
     <li>
       <button onClick={onClick}>
-        <span className="tile" aria-hidden="true">{icon}</span>
-        <span className="grow"><strong>{title}</strong><span className="meta">{hint}</span></span>
+        <span className="row" aria-hidden="true">{icon}</span>
+        <span className="grow">{title}</span>
+        <span className="meta hint">{hint}</span>
         <span className="go">{action}</span>
       </button>
     </li>

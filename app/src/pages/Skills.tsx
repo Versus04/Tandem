@@ -14,14 +14,15 @@ export function Skills({ go }: { go: (page: Page) => void }) {
   return (
     <>
       <header><h1>Routines</h1></header>
-      <div className="page wide">
-        {!skill ? (
+      {!skill ? (
+        <div className="page">
           <Empty icon={<Zap size={18} />} title="No routines yet"
             action={<button className="btn primary" onClick={() => go("home")}>Start a task</button>}>
             Do a task once and save it. After that it takes one click.
           </Empty>
-        ) : (
-          <div className="skills">
+        </div>
+      ) : (
+          <div className="skills panes">
             <ul className="list pick" aria-label="Your routines">
               {skills.map((s) => (
                 <li key={s.id}>
@@ -36,8 +37,7 @@ export function Skills({ go }: { go: (page: Page) => void }) {
               if (store.startTask(skill.triggers[0]!)) go("task");
             }} />
           </div>
-        )}
-      </div>
+      )}
     </>
   );
 }
