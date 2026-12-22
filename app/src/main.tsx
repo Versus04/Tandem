@@ -1,4 +1,4 @@
-import "@fontsource-variable/inter";
+import "@fontsource-variable/figtree";
 import "./styles.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";

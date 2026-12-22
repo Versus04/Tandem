@@ -27,9 +27,9 @@ export const MODES: Record<Mode, { name: string; hint: string }> = {
 
 export function ModeSelect({ value, onChange }: { value: Mode; onChange: (mode: Mode) => void }) {
   return (
-    <select className="mode" aria-label="How Tandem should do it" title={MODES[value].hint} value={value}
+    <select className="mode" aria-label="How Tandem should do it" value={value}
       onChange={(e) => onChange(e.target.value as Mode)}>
-      {(Object.keys(MODES) as Mode[]).map((m) => <option key={m} value={m}>{MODES[m].name}</option>)}
+      {(Object.keys(MODES) as Mode[]).map((m) => <option key={m} value={m} data-hint={MODES[m].hint}>{MODES[m].name}</option>)}
     </select>
   );
 }

@@ -20,7 +20,7 @@ Stack: Tauri 2, Rust core, React + TypeScript UI, SQLite. Models only via OpenAI
 
 ## App UI (`app/`)
 
-- Look: a quiet Mac-style app in a normal Windows window. Inter, glass, a floating sidebar, soft panels without borders.
+- Look: a quiet Mac-style app in a normal Windows window. Figtree, glass, a floating sidebar, soft panels without borders.
   Home is one centred box and up to three ideas. Keep text short. Blue to press, green for done, amber for a question.
   Time is always drawn with the rail (`parts.tsx`), in ink.
   Light and dark follow Windows. Tokens are at the top of `app/src/styles.css`; use them, never raw colours.

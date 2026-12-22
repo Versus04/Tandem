@@ -28,6 +28,8 @@ export function Bar() {
   useEffect(() => {
     const twice = onDoubleEscape(() => send("to-main", { type: "stop" }));
     const keys = (e: KeyboardEvent) => {
+      // Escape in an open menu only closes the menu.
+      if (e.target instanceof HTMLSelectElement) return;
       if (busy) twice(e);
       else if (e.key === "Escape") hideBar();
     };

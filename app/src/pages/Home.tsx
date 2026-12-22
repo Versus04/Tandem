@@ -1,3 +1,4 @@
+import { CornerDownRight } from "lucide-react";
 import type { Page } from "../App";
 import { inApp } from "../bridge";
 import { isOver } from "../engine";
@@ -82,8 +83,8 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
 
       <ul className="ideas" aria-label="Ideas">
         {ideas.map((i) => (
-          <li key={i.task}><button className="btn" title={i.sample ? "Simulated, so nothing on your computer changes" : undefined} onClick={() => begin(i.task)}>
-            {i.name}{i.sample && <span className="meta">Sample</span>}
+          <li key={i.task}><button onClick={() => begin(i.task)}>
+            <CornerDownRight size={15} aria-hidden="true" /><span className="grow">{i.name}</span>{i.sample && <span className="meta">Sample</span>}
           </button></li>
         ))}
       </ul>
