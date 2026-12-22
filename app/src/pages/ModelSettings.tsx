@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import type { Page } from "../App";
 import { inApp, listModels, saveKey, service, type Service } from "../bridge";
-import { setSettings, useStore } from "../store";
+import { fieldFor, isReady, needsKey, switchService, type Field } from "../planner";
+import { getState, setSettings, useStore } from "../store";
 
 const SERVICES: [string, string][] = [
   ["Ollama, on this computer", "http://localhost:11434/v1"],
@@ -11,7 +13,16 @@ const SERVICES: [string, string][] = [
   ["OpenRouter", "https://openrouter.ai/api/v1"],
 ];
 
-export function ModelSettings() {
+/** A choice in the model list. Names are trimmed, so none can be a space. */
+const BY_HAND = " ";
+
+interface Message { text: string; bad?: boolean }
+
+function Note({ field, message }: { field: Field; message?: Message }) {
+  return message && <p id={`${field}-note`} className={message.bad ? "error-text" : "meta"} role="status">{message.text}</p>;
+}
+
+export function ModelSettings({ go }: { go: (page: Page) => void }) {
   const { settings } = useStore();
   const { address, model } = settings.planner;
   const known = SERVICES.some(([, a]) => a === address);
@@ -19,68 +30,98 @@ export function ModelSettings() {
   const [info, setInfo] = useState<Service | null>(null);
   const [typed, setTyped] = useState("");
   const [models, setModels] = useState<string[]>([]);
-  const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [byHand, setByHand] = useState(false);
+  const [notes, setNotes] = useState<Partial<Record<Field, Message>>>({});
   const [busy, setBusy] = useState(false);
-  const bad = (e: unknown) => setNote({ text: String(e), bad: true });
+  const bad = (field: Field, e: unknown) => setNotes({ [field]: { text: String(e), bad: true } });
 
   useEffect(() => {
     let current = true;
     setInfo(null);
     setModels([]);
-    setNote(null);
+    setByHand(false);
+    setNotes({});
     setTyped("");
+    setBusy(false);
     if (!address || !inApp) return;
-    service(address).then((s) => current && setInfo(s), (e) => current && bad(e));
+    service(address).then((s) => current && setInfo(s), (e) => current && bad("service", e));
     return () => { current = false; };
   }, [address]);
 
-  const use = (next: string) => setSettings({ planner: { address: next, model: "" } });
+  const use = (next: string) => setSettings(switchService(settings, next));
+  function setModel(name: string) {
+    setNotes({});
+    setSettings({ planner: { address, model: name.trim() } });
+  }
+  /** An answer can arrive after the person moved to another service. */
+  const isCurrent = () => getState().settings.planner.address === address;
 
   async function check() {
     setBusy(true);
-    setNote(null);
+    setNotes({});
     try {
       const found = await listModels(address);
+      if (!isCurrent()) return;
       setModels(found);
-      setNote({ text: `Found ${found.length} ${found.length === 1 ? "model" : "models"}. Pick one in the Model field.` });
+      setByHand(false);
     } catch (e) {
-      bad(e);
+      if (!isCurrent()) return;
+      bad(fieldFor(String(e)), e);
     }
     setBusy(false);
   }
   async function store(key: string) {
     try {
       await saveKey(address, key);
+      const saved = await service(address);
+      if (!isCurrent()) return;
       setTyped("");
-      setInfo(await service(address));
-      setNote({ text: key ? "Key saved." : "Key removed." });
+      setInfo(saved);
+      setNotes({ key: { text: key ? "Key saved." : "Key removed." } });
     } catch (e) {
-      bad(e);
+      if (isCurrent()) bad("key", e);
     }
   }
 
   if (!inApp) return <p className="lead">Open the desktop app to connect a model.</p>;
+
+  const locked = info !== null && needsKey(info);
+  const failed = Object.values(notes).some((n) => n.bad);
+  const modelNote: Message | undefined = notes.model
+    ?? (locked ? { text: "Save a key above first. Then you can find models." }
+      : models.length === 0 ? undefined
+      : !model ? { text: `Found ${models.length} ${models.length === 1 ? "model" : "models"}. Pick one.` }
+      : !models.includes(model) ? { text: `${info?.host} doesn't list this model. Check the name.` }
+      : undefined);
+  const nameInput = (id: string) => (
+    <input id={id} className="grow" value={model} autoComplete="off" spellCheck={false} placeholder="Type a model name"
+      aria-describedby="model-note" onChange={(e) => setModel(e.target.value)} />
+  );
+
   return (
     <div className="model">
       <div className="field">
         <label htmlFor="service">Service</label>
-        <select id="service" value={other ? "other" : address}
+        <select id="service" value={other ? "other" : address} aria-describedby={other ? "service-hint" : "service-hint service-note"}
           onChange={(e) => { setOther(e.target.value === "other"); use(e.target.value === "other" ? "" : e.target.value); }}>
           <option value="">Not set up</option>
           {SERVICES.map(([name, a]) => <option key={a} value={a}>{name}</option>)}
           <option value="other">Another OpenAI-compatible service</option>
         </select>
-        <p className="meta">{info?.local ? (/cloud$/i.test(model) ? "This model runs in Ollama's cloud, so what it sees leaves this computer." : "What the model sees stays on this computer.")
+        <p id="service-hint" className="meta">{info?.local ? (/cloud$/i.test(model) ? "This model runs in Ollama's cloud, so what it sees leaves this computer." : "What the model sees stays on this computer.")
           : info ? `Your task and the window you pick go to ${info.host}. You see the exact text every time before it is sent.`
           : "A model works out the steps for tasks you type yourself."}</p>
+        {!other && <Note field="service" message={notes.service} />}
       </div>
       {other && (
         <form className="field" onSubmit={(e) => { e.preventDefault(); use(new FormData(e.currentTarget).get("address") as string); }}>
           <label htmlFor="address">Address</label>
           <div className="row">
-            <input id="address" name="address" className="grow" defaultValue={address} placeholder="https://api.example.com/v1" />
+            <input id="address" name="address" className="grow" defaultValue={address} placeholder="https://api.example.com/v1"
+              aria-describedby="service-note" aria-invalid={notes.service?.bad} />
             <button className="btn">Use address</button>
           </div>
+          <Note field="service" message={notes.service} />
         </form>
       )}
       {info && (
@@ -89,25 +130,42 @@ export function ModelSettings() {
             <label htmlFor="key">Key{info.local && " (usually not needed)"}</label>
             <div className="row">
               <input id="key" type="password" className="grow" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)}
+                aria-describedby="key-hint key-note" aria-invalid={notes.key?.bad}
                 placeholder={info.has_key ? "A key is saved" : `Your key from ${info.host}`} />
               <button className="btn" disabled={!typed.trim()}>Save key</button>
               {info.has_key && <button type="button" className="btn" onClick={() => void store("")}>Remove key</button>}
             </div>
-            <p className="meta">Kept in Windows Credential Manager and sent only to {info.host}.</p>
+            <p id="key-hint" className="meta">Kept in Windows Credential Manager and sent only to {info.host}.</p>
+            <Note field="key" message={notes.key} />
           </form>
           <div className="field">
             <label htmlFor="model">Model</label>
             <div className="row">
-              <input id="model" list="models" className="grow" value={model} autoComplete="off" spellCheck={false}
-                placeholder="Find models, or type a model name"
-                onChange={(e) => setSettings({ planner: { address, model: e.target.value.trim() } })} />
-              <datalist id="models">{models.map((m) => <option key={m} value={m} />)}</datalist>
-              <button type="button" className="btn" onClick={() => void check()} disabled={busy}>{busy ? "Looking" : "Find models"}</button>
+              {models.length === 0 ? nameInput("model") : (
+                <select id="model" className="grow" value={byHand ? BY_HAND : model} aria-describedby="model-note"
+                  onChange={(e) => { setByHand(e.target.value === BY_HAND); if (e.target.value !== BY_HAND) setModel(e.target.value); }}>
+                  <option value="" disabled>Pick a model</option>
+                  {!byHand && model && !models.includes(model) && <option value={model}>{model}</option>}
+                  {models.map((m) => <option key={m} value={m}>{m}</option>)}
+                  <option value={BY_HAND}>Type a name instead</option>
+                </select>
+              )}
+              <button type="button" className="btn" aria-describedby="model-note" onClick={() => void check()} disabled={busy || locked}>
+                {busy ? "Looking" : "Find models"}
+              </button>
             </div>
+            {models.length > 0 && byHand && <><label className="sr-only" htmlFor="model-name">Model name</label>{nameInput("model-name")}</>}
+            <Note field="model" message={modelNote} />
           </div>
         </>
       )}
-      {note && <p className={note.bad ? "error-text" : "meta"} role="status">{note.text}</p>}
+      {isReady(settings.planner, info) && !failed && (
+        <div className="callout quiet">
+          {/* Typing a name would announce every letter. */}
+          <div aria-live={byHand || models.length === 0 ? "off" : "polite"}><p><strong>Ready.</strong> {model} will plan your tasks.</p></div>
+          <button type="button" className="btn primary" onClick={() => go("home")}>Back to Home</button>
+        </div>
+      )}
     </div>
   );
 }
