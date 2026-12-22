@@ -3,6 +3,7 @@
 **A desktop agent for Windows that runs on your computer, asks before it acts, and can undo what it did.**
 
 ![Status: early preview](https://img.shields.io/badge/status-early%20preview-orange)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-blue)
 ![Built with Tauri, Rust and React](https://img.shields.io/badge/built%20with-Tauri%20%C2%B7%20Rust%20%C2%B7%20React-informational)
 
@@ -137,4 +138,4 @@ The full list is in [CLAUDE.md](CLAUDE.md).
 
 ## License
 
-No license has been chosen yet, so the usual copyright rules apply: you can read the code, but reuse isn't granted.
+Tandem is open source under the [Apache License 2.0](LICENSE).

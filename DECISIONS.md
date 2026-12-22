@@ -47,9 +47,9 @@
 | 2026-12-22 | Home is one box in the middle and at most three things to press. Lists, step counts and recent tasks are on their own pages | Too much text made the first screen hard to read. A sample still says "Sample" |
 | 2026-12-23 | Figtree (`@fontsource-variable/figtree`, OFL) instead of Inter, one size larger | Inter looked generic. Figtree is friendlier and still clear at small sizes |
 | 2026-12-23 | Menus stay real `<select>` controls, styled with `appearance: base-select` | The system's menu ignored our look. This keeps the keyboard and screen reader behaviour without a menu library. An older web engine shows the system's menu |
+| 2026-12-23 | License is Apache-2.0 | As the plan suggested. Permissive, with a patent grant |
 
 ## Open
 
-- License. The plan suggests Apache-2.0. No LICENSE file until this is decided.
 - The wedge. The plan suggests "learns your routines" for Windows power users.
 - Hardware tier and default models (the phase 0 gate).
