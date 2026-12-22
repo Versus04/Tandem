@@ -4,6 +4,7 @@ import type { Mode, Run } from "./engine";
 import { makePlan, type Preview } from "./bridge";
 import { findSample } from "./samples";
 import { matchSkill, planFromSkill, skillFrom, type Skill } from "./skills";
+import { offerUndo, putBack } from "./undo";
 
 export interface Settings {
   mode: Mode;
@@ -160,5 +161,20 @@ export const setSettings = (change: Partial<Settings>) => set({ settings: { ...s
 export const saveSkill = (run: Run) => set({ skills: [skillFrom(run), ...state.skills] });
 export const changeSkill = (id: string, change: Partial<Skill>) =>
   set({ skills: state.skills.map((s) => (s.id === id ? { ...s, ...change } : s)) });
-export const deleteSkill = (id: string) => set({ skills: state.skills.filter((s) => s.id !== id) });
-export const clearHistory = () => set({ history: [] });
+
+export function deleteSkill(id: string) {
+  const before = state.skills;
+  const skill = before.find((s) => s.id === id);
+  if (!skill) return;
+  set({ skills: before.filter((s) => s !== skill) });
+  offerUndo(`Deleted “${skill.name}”.`, `“${skill.name}” is back.`, () =>
+    set({ skills: putBack(state.skills, before, [skill]) }));
+}
+
+export function clearHistory() {
+  const before = state.history;
+  if (!before.length) return;
+  set({ history: [] });
+  offerUndo("Task history cleared.", "Task history is back.", () =>
+    set({ history: putBack(state.history, before, before).slice(0, HISTORY_LIMIT) }));
+}

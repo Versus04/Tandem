@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import { Fragment, useState } from "react";
+import { Fragment, useState, type MouseEvent } from "react";
 import type { Page } from "../App";
 import { stoppedAt, type Run } from "../engine";
 import { ago, Empty, MODES, seconds, StatusBadge } from "../parts";
@@ -30,13 +30,18 @@ export function HistoryPage({ go, opened }: { go: (page: Page) => void; opened: 
   const [open, setOpen] = useState(opened);
   const { history } = useStore();
   const [sure, setSure] = useState(false);
+  const toggle = (id: string) => setOpen((now) => (now === id ? null : id));
+  /** Dragging selects text. A double click selects a word, so its second click takes back the first. */
+  function clickRow(e: MouseEvent, id: string) {
+    if (e.detail === 2 || !getSelection()?.toString()) toggle(id);
+  }
   return (
     <>
       <header>
         <h1 className="grow">Task history</h1>
         {history.length > 0 && (sure ? (
           <div className="row">
-            <span className="meta">Clear all {history.length}? This can't be undone.</span>
+            <span className="meta">Clear all {history.length}? You can undo this for 10 seconds.</span>
             <button className="btn" onClick={() => setSure(false)}>Keep history</button>
             <button className="btn danger" onClick={() => { store.clearHistory(); setSure(false); }}>Clear history</button>
           </div>
@@ -51,8 +56,9 @@ export function HistoryPage({ go, opened }: { go: (page: Page) => void; opened: 
             <tbody>
               {history.map((r) => (
                 <Fragment key={r.id}>
-                <tr className={open === r.id ? "opened" : undefined}>
-                  <td><button className="row" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
+                {/* The button is the control for keyboards and screen readers. The row only adds a bigger target. */}
+                <tr className={open === r.id ? "task opened" : "task"} onClick={(e) => clickRow(e, r.id)}>
+                  <td><button className="row" aria-expanded={open === r.id} onClick={(e) => { e.stopPropagation(); toggle(r.id); }}>
                     <ChevronRight size={14} className="chevron" aria-hidden="true" /><strong>{r.goal}</strong></button>{r.skillId && <span className="tag">Skill</span>}</td>
                   <td>{MODES[r.mode].name}</td>
                   <td className="num">{r.plannedBy ? `${r.steps.length} planned` : `${r.steps.filter((s) => s.state === "done").length} of ${r.steps.length}`}</td>

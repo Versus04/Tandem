@@ -4,47 +4,66 @@ import { inApp, openApps, readWindow, type OpenApp, type Row } from "../bridge";
 import { Empty } from "../parts";
 import { setSettings, useStore } from "../store";
 
+/** The window the person picked. Its rows are missing until they arrive. */
+interface Reading { app: OpenApp; rows?: Row[]; problem?: string }
+
 /** Real data: this page uses the phase 0 screen reader. It only reads. */
 export function Apps() {
   const { settings } = useStore();
-  const [apps, setApps] = useState<OpenApp[]>([]);
-  const [picked, setPicked] = useState<OpenApp | null>(null);
-  const [rows, setRows] = useState<Row[] | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [apps, setApps] = useState<OpenApp[] | null>(null);
+  const [busy, setBusy] = useState(inApp);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [reading, setReading] = useState<Reading | null>(null);
 
   const refresh = useCallback(() => {
-    if (inApp) openApps().then(setApps, (e) => setProblem(String(e)));
+    if (!inApp) return;
+    setBusy(true);
+    openApps().then((found) => {
+      setApps(found);
+      setFailed(null);
+      setReading((now) => (now?.problem ? null : now));
+    }, (e) => setFailed(String(e))).finally(() => setBusy(false));
   }, []);
   useEffect(refresh, [refresh]);
 
   const userBlocked = (a: OpenApp) => settings.blocked.includes(a.process.toLowerCase());
 
   function look(app: OpenApp) {
-    setPicked(app);
-    setRows(null);
-    setProblem(null);
-    readWindow(app.window).then(setRows, (e) => setProblem(String(e)));
+    const asked: Reading = { app };
+    // An answer for a window picked earlier is no longer wanted.
+    const answer = (a: Partial<Reading>) => setReading((now) => (now === asked ? { ...asked, ...a } : now));
+    setReading(asked);
+    readWindow(app.window).then((rows) => answer({ rows }), (e) => answer({ problem: String(e) }));
   }
   function toggle(app: OpenApp) {
     const name = app.process.toLowerCase();
     const blocked = userBlocked(app);
     setSettings({ blocked: blocked ? settings.blocked.filter((b) => b !== name) : [...settings.blocked, name] });
-    if (!blocked && picked?.process === app.process) {
-      setPicked(null);
-      setRows(null);
-    }
+    if (!blocked && picked?.process === app.process) setReading(null);
   }
+
+  const picked = reading?.app;
+  const rows = reading?.rows;
+  // Windows can give the number of a closed window to a new one, so compare the app too.
+  const closed = picked && apps && !apps.some((a) => a.window === picked.window && a.process === picked.process);
 
   return (
     <>
       <header>
         <h1 className="grow">Apps</h1>
-        <button className="btn" onClick={refresh} disabled={!inApp}><RefreshCw size={14} aria-hidden="true" />Refresh</button>
+        <span className="meta" role="status">
+          {busy ? "Looking for open windows" : apps && !failed && (
+            <>{apps.length === 1 ? "1 open window" : `${apps.length} open windows`}{closed && <span className="sr-only">. The window you picked is closed.</span>}</>
+          )}
+        </span>
+        <button className="btn refresh" onClick={() => busy || refresh()} disabled={!inApp} aria-disabled={busy || undefined}><RefreshCw size={14} aria-hidden="true" />Refresh</button>
       </header>
       <div className="page wide">
         <p className="lead">Choose what Tandem may work in, and see exactly what it reads. Nothing you look at here leaves this computer.</p>
         {!inApp && <Empty title="Open the desktop app to see your windows">This page needs the Tandem app. A browser can't list other windows.</Empty>}
-        {inApp && (
+        {failed && <p className="error-text" role="alert">Tandem couldn't list your windows. Choose Refresh to try again. ({failed})</p>}
+        {apps?.length === 0 && <Empty title="No open windows found">Open an app, then choose Refresh.</Empty>}
+        {apps && apps.length > 0 && (
           <div className="skills">
             <ul className="list" aria-label="Open windows">
               {apps.map((a) => {
@@ -68,8 +87,9 @@ export function Apps() {
               })}
             </ul>
             <section className="detail">
-              {problem ? <p className="error-text" role="alert">{problem}</p>
-                : !picked ? <Empty title="Pick a window">Tandem reads names and text from an app, like a screen reader does. It never reads password fields.</Empty>
+              {!picked ? <Empty title="Pick a window">Tandem reads names and text from an app, like a screen reader does. It never reads password fields.</Empty>
+                : closed ? <Empty title="That window is closed">“{picked.title}” is no longer open. Pick another window.</Empty>
+                : reading.problem ? <p className="error-text" role="alert">{reading.problem}</p>
                 : !rows ? <p className="meta">Reading {picked.title}</p>
                 : <>
                     <h2>{picked.title}</h2>

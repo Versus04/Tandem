@@ -5,6 +5,7 @@ import * as store from "./store";
 import { receive, send, showMain } from "./bridge";
 import { isOver, isWaiting } from "./engine";
 import { Mark, onDoubleEscape } from "./parts";
+import { UndoNotice } from "./UndoNotice";
 import { Home } from "./pages/Home";
 import { Task } from "./pages/Task";
 import { HistoryPage } from "./pages/HistoryPage";
@@ -120,6 +121,7 @@ export function App() {
         {page === "apps" && <Apps />}
         {page === "settings" && <SettingsPage />}
       </main>
+      <UndoNotice />
     </div>
   );
 }

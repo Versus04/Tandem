@@ -49,7 +49,6 @@ function Detail({ skill, run, error }: { skill: Skill; run: () => void; error: s
   const [name, setName] = useState(skill.name);
   const [phrase, setPhrase] = useState("");
   const [taken, setTaken] = useState<string | null>(null);
-  const [sure, setSure] = useState(false);
   const change = (c: Partial<Skill>) => store.changeSkill(skill.id, c);
   function addPhrase() {
     const text = phrase.trim();
@@ -107,13 +106,7 @@ function Detail({ skill, run, error }: { skill: Skill; run: () => void; error: s
       </div>
 
       <div className="row end">
-        {sure ? (
-          <>
-            <span className="meta">Delete this skill? This can't be undone.</span>
-            <button className="btn" onClick={() => setSure(false)}>Keep skill</button>
-            <button className="btn danger" onClick={() => store.deleteSkill(skill.id)}>Delete skill</button>
-          </>
-        ) : <button className="btn" onClick={() => setSure(true)}>Delete skill</button>}
+        <button className="btn" onClick={() => store.deleteSkill(skill.id)}>Delete skill</button>
       </div>
     </article>
   );
