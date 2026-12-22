@@ -1,6 +1,7 @@
 import { LockKeyhole, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { inApp, openApps, readWindow, type OpenApp, type Row } from "../bridge";
+import { appName } from "../names";
 import { Empty } from "../parts";
 import { setSettings, useStore } from "../store";
 
@@ -53,7 +54,7 @@ export function Apps() {
                   <li key={a.window} className={picked?.window === a.window ? "app current" : "app"}>
                     <div className="grow">
                       <strong>{a.title}</strong>
-                      <span className="meta">{a.process || "Unknown app"}</span>
+                      <span className="meta" title={a.process || undefined}>{appName(a.process)}</span>
                     </div>
                     {a.blocked ? (
                       <span className="meta lock"><LockKeyhole size={12} aria-hidden="true" />Always blocked</span>

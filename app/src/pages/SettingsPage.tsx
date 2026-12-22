@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { inApp, barShortcut, showBar } from "../bridge";
+import { appName } from "../names";
 import { ModePicker, MODES } from "../parts";
 import { setSettings, useStore } from "../store";
 import { ModelSettings } from "./ModelSettings";
@@ -43,7 +44,7 @@ export function SettingsPage() {
           <Setting name="Apps you blocked" hint={settings.blocked.length ? "Tandem won't read or use these." : "None yet. Block an app on the Apps page."}>
             <ul className="phrases">
               {settings.blocked.map((b) => (
-                <li key={b}>{b}<button aria-label={`Allow ${b}`} onClick={() => setSettings({ blocked: settings.blocked.filter((x) => x !== b) })}><X size={14} aria-hidden="true" /></button></li>
+                <li key={b}><span title={b}>{appName(b)}</span><button aria-label={`Allow ${b}`} onClick={() => setSettings({ blocked: settings.blocked.filter((x) => x !== b) })}><X size={14} aria-hidden="true" /></button></li>
               ))}
             </ul>
           </Setting>
