@@ -14,6 +14,7 @@
   --error: light-dark(#b3201a, #ffb0a9); --error-bg: light-dark(#fdeceb, #452725);
   --info: light-dark(#5a4bb0, #b5a9f5); --info-bg: light-dark(#efedfb, #2d2947);
   --lift: 0 0 0 0.5px light-dark(#00000026, #00000066), 0 1px 1.5px light-dark(#00000026, #00000059);
+  --bar-glass: color-mix(in srgb, var(--canvas) 74%, transparent); --blur: blur(20px) saturate(1.6);
   --ui: -apple-system, "Inter Variable", "Segoe UI", system-ui, sans-serif;
   --head: var(--ui);
   --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -59,7 +60,7 @@ nav button[aria-current] { background: var(--press); font-weight: 550; }
 nav button:last-child { margin-top: auto; }
 nav span { flex: 1; }
 main { overflow-y: auto; background: var(--canvas); scrollbar-width: thin; }
-main > header { position: sticky; top: 0; z-index: 1; min-height: 52px; padding: 10px var(--edge); background: color-mix(in srgb, var(--canvas) 86%, transparent); backdrop-filter: blur(18px); border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+main > header { position: sticky; top: 0; z-index: 1; min-height: 52px; padding: 10px var(--edge); background: var(--bar-glass); backdrop-filter: var(--blur); border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .page { padding: 20px var(--edge) 32px; display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
 .page > .btn { align-self: flex-start; }
 .page section > h2 { margin-bottom: 8px; }
@@ -222,7 +223,7 @@ td > .row { display: inline-flex; min-height: 24px; border-radius: 4px; vertical
 .stack { display: grid; gap: 8px; } .stack .row { flex-wrap: wrap; }
 /* The hidden menu keeps its place, so the page doesn't move while typing. */
 .mode-slot { display: grid; align-items: center; justify-items: end; min-width: 0; } .mode-slot > * { grid-area: 1 / 1; } .plan-only .mode { visibility: hidden; }
-.actions { position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; gap: 12px; min-height: 57px; margin-bottom: -32px; padding: 12px 0; border-top: 1px solid var(--line); background: var(--canvas); }
+.actions { position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; gap: 12px; min-height: 57px; margin-bottom: -32px; padding: 12px 0; border-top: 1px solid var(--line); background: var(--bar-glass); backdrop-filter: var(--blur); }
 main:has(.actions) { scroll-padding: 72px 0; }
 h1[tabindex="-1"] { outline: none; }
 .plan { counter-reset: step; }
@@ -239,6 +240,19 @@ h1[tabindex="-1"] { outline: none; }
 .bar-row .meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar .track { margin: 0 16px 14px; } .bar .confirm { margin: 0 12px 12px; }
 .bar-error { padding: 0 16px 12px; font-size: 12px; }
+
+/* Glass: the desktop shows blurred through the sidebar and the quick bar. The work area stays solid,
+   because text is read there. Without system transparency everything is solid. */
+@media (prefers-reduced-transparency: reduce) { :root { --bar-glass: var(--canvas); --blur: none; } }
+@media not (prefers-reduced-transparency: reduce) {
+  .glass body { background: transparent; }
+  .glass aside, .glass .bar { --muted: light-dark(#45454b, #c6c6cc); }
+  .glass aside { background: color-mix(in srgb, var(--frame) 70%, transparent); border-right-color: light-dark(#0000001a, #00000066); }
+  .glass nav button[aria-current] { background: color-mix(in srgb, var(--ink) 11%, transparent); }
+  .glass nav button:not([aria-current]):hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .glass .undo { background: var(--frame); }
+  .glass .bar { border-color: transparent; border-radius: 8px; background: color-mix(in srgb, var(--canvas) 75%, transparent); }
+}
 
 @media (max-width: 959px) {
   :root { --edge: 24px; }

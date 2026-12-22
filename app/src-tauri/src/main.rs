@@ -7,6 +7,7 @@ mod planning;
 use eyes::{Eyes, OpenApp, Row};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::window::{Effect, EffectsBuilder};
 use tauri::{AppHandle, LogicalSize, Manager, State, WindowEvent};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
@@ -35,6 +36,12 @@ fn bar_shortcut(shortcut: State<'_, BarShortcut>) -> Option<&'static str> {
     shortcut.0
 }
 
+/// The page stays solid unless this says yes, so it is readable where there is no glass.
+#[tauri::command]
+fn glass() -> bool {
+    tandem_platform::has_glass()
+}
+
 #[tauri::command]
 fn show_main(app: AppHandle) {
     show(&app, "main");
@@ -57,6 +64,21 @@ fn hide_bar(app: AppHandle) {
 fn resize_bar(app: AppHandle, height: f64) -> tauri::Result<()> {
     if let Some(bar) = app.get_webview_window("bar") {
         bar.set_size(LogicalSize::new(640.0, height.clamp(56.0, 400.0)))?;
+    }
+    Ok(())
+}
+
+/// Blur the desktop behind both windows. Windows turns it off with "Transparency effects".
+fn add_glass(app: &AppHandle) -> tauri::Result<()> {
+    if !tandem_platform::has_glass() {
+        return Ok(());
+    }
+    for window in app.webview_windows().values() {
+        window.set_effects(EffectsBuilder::new().effect(Effect::Acrylic).build())?;
+    }
+    if let Some(bar) = app.get_webview_window("bar") {
+        // The system rounds the corners only of a window with a shadow.
+        bar.set_shadow(true)?;
     }
     Ok(())
 }
@@ -107,6 +129,7 @@ fn main() {
             open_apps,
             read_window,
             bar_shortcut,
+            glass,
             show_main,
             show_bar,
             hide_bar,
@@ -126,6 +149,7 @@ fn main() {
             });
             app.manage(organize::organizer(app.path().app_local_data_dir()?));
             app.manage(BarShortcut(shortcut.map(|(name, _)| *name)));
+            add_glass(app.handle())?;
             place_bar(app.handle())?;
 
             let menu = Menu::with_items(

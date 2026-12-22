@@ -18,6 +18,15 @@ mod windows_impl;
 #[cfg(windows)]
 pub use windows_impl::WindowsPlatform;
 
+/// Whether the system can blur what is behind a window without slowing it down.
+/// Windows 11 22H2 and later. The older way makes windows lag while they are dragged.
+pub fn has_glass() -> bool {
+    #[cfg(windows)]
+    return windows_version::OsVersion::current().build >= 22621;
+    #[cfg(not(windows))]
+    false
+}
+
 /// Screen rectangle in physical pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Rect {
