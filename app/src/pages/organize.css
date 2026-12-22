@@ -1,6 +1,6 @@
 .organize .path { font-size: 13px; overflow-wrap: anywhere; }
 .organize .list > li { display: block; padding: 0; }
-.organize summary { display: flex; align-items: center; gap: 12px; padding: 12px; cursor: pointer; transition: background var(--quick); }
+.organize summary { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 14px; font-size: 14px; color: var(--ink); width: auto; cursor: default; transition: background var(--quick); }
 .organize summary:hover { background: var(--hover); }
 .organize summary:focus-visible { outline-offset: -2px; }
 .organize summary::-webkit-details-marker { display: none; }

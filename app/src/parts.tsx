@@ -12,30 +12,25 @@ export function Mark({ size = 28 }: { size?: number }) {
 }
 
 export const HANDLERS: Record<Handler, string> = {
-  skill: "Skill",
-  quick: "Quick command",
-  local: "Local model",
+  skill: "Your routine",
+  quick: "No model needed",
+  local: "Model on this computer",
   cloud: "Cloud model",
 };
 
 export const MODES: Record<Mode, { name: string; hint: string }> = {
-  guide: { name: "Guide", hint: "Tells you each step. You do the clicking." },
-  dry: { name: "Dry run", hint: "Shows the steps and changes nothing." },
-  drive: { name: "Drive", hint: "Uses your mouse and keyboard." },
-  background: { name: "Background", hint: "Works in the app while you keep your mouse." },
+  drive: { name: "Do it for me", hint: "Tandem uses your mouse and keyboard." },
+  background: { name: "Do it in the background", hint: "You keep your mouse and keyboard." },
+  guide: { name: "Show me how", hint: "Tandem tells you each step and you do it." },
+  dry: { name: "Just list the steps", hint: "Nothing is changed." },
 };
 
-export function ModePicker({ value, onChange }: { value: Mode; onChange: (mode: Mode) => void }) {
+export function ModeSelect({ value, onChange }: { value: Mode; onChange: (mode: Mode) => void }) {
   return (
-    <fieldset className="modes">
-      <legend className="sr-only">How Tandem works on this task</legend>
-      {(Object.keys(MODES) as Mode[]).map((mode) => (
-        <label key={mode} title={MODES[mode].hint}>
-          <input type="radio" name="mode" checked={value === mode} onChange={() => onChange(mode)} />
-          <span>{MODES[mode].name}</span>
-        </label>
-      ))}
-    </fieldset>
+    <select className="mode" aria-label="How Tandem should do it" title={MODES[value].hint} value={value}
+      onChange={(e) => onChange(e.target.value as Mode)}>
+      {(Object.keys(MODES) as Mode[]).map((m) => <option key={m} value={m}>{MODES[m].name}</option>)}
+    </select>
   );
 }
 
@@ -45,14 +40,14 @@ const STATES: Record<RunState, [string, string]> = {
   confirm: ["Needs your OK", "warning"],
   guide: ["Your turn", "warning"],
   paused: ["Paused", "quiet"],
-  done: ["Completed", "success"],
-  stopped: ["Stopped", "error"],
+  done: ["Done", "success"],
+  stopped: ["Stopped", "quiet"],
 };
 
-/** Only a run that did everything is "Completed". A skipped send must never look sent. */
+/** Only a run that did everything is "Done". A skipped send must never look sent. */
 function status(run: Run): [string, string] {
   if (run.plannedBy) return ["Plan ready", "info"];
-  if (run.state === "done" && run.mode === "dry") return ["Dry run", "quiet"];
+  if (run.state === "done" && run.mode === "dry") return ["Steps only", "quiet"];
   if (run.state === "done" && skippedSteps(run).length) return ["Partly done", "warning"];
   return STATES[run.state];
 }
@@ -68,11 +63,11 @@ export function StatusBadge({ run, live }: { run: Run; live?: boolean }) {
   );
 }
 
-/** One segment per step, as wide as the time it took. Colour says who handled it. */
-export function StepTrack({ run }: { run: Run }) {
+/** One segment per step, as wide as the time it took. Colour says who handled it, unless `plain`. */
+export function StepTrack({ run, plain }: { run: Run; plain?: boolean }) {
   const total = run.steps.reduce((sum, s) => sum + s.ms, 0);
   return (
-    <div className="track" aria-hidden="true">
+    <div className={plain ? "track plain" : "track"} aria-hidden="true">
       {run.steps.map((s, i) => (
         <div key={i} className={`seg ${s.handler} ${s.state}`} style={{ flexGrow: Math.max(s.ms / total, 0.04) }}>
           <span style={{ transform: `scaleX(${s.state === "done" ? 1 : Math.min(s.spent / s.ms, 1)})` }} />
@@ -114,7 +109,7 @@ export function headline(run: Run): string {
   if (run.state === "planning") return "Working out the steps";
   if (run.state === "done") {
     const skipped = skippedSteps(run).length;
-    if (run.mode === "dry") return "Dry run finished, nothing was changed";
+    if (run.mode === "dry") return "These are the steps. Nothing was changed";
     return skipped ? `Finished, ${skipped} ${skipped === 1 ? "step" : "steps"} skipped` : "All steps finished";
   }
   if (run.state === "stopped") {
@@ -150,11 +145,13 @@ function Question({ run, step, onYes, onNo }: { run: Run; step: Step; onYes: () 
   );
 }
 
-export function Empty({ title, children }: { title: string; children: ReactNode }) {
+export function Empty({ icon, title, action, children }: { icon?: ReactNode; title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <div className="empty">
+      {icon && <span className="tile" aria-hidden="true">{icon}</span>}
       <h2>{title}</h2>
       <p>{children}</p>
+      {action}
     </div>
   );
 }

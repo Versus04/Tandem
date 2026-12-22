@@ -1,4 +1,4 @@
-import { AppWindow, History, House, Play, Plus, Settings2, Sparkles } from "lucide-react";
+import { History, House, Play, Plus, Settings2, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { getState, subscribe, useStore } from "./store";
 import * as store from "./store";
@@ -15,14 +15,12 @@ import { SettingsPage } from "./pages/SettingsPage";
 
 export type Page = "home" | "task" | "history" | "skills" | "apps" | "settings";
 
-const NAV: [Page, string, typeof House][] = [
-  ["home", "Home", House],
-  ["task", "Current task", Play],
-  ["history", "Task history", History],
-  ["skills", "Skills", Sparkles],
-  ["apps", "Apps", AppWindow],
-  ["settings", "Settings", Settings2],
-];
+type Item = [Page, string, typeof House];
+const HOME: Item = ["home", "Home", House];
+/** Shown only while there is one. Finished tasks are in History. */
+const TASK: Item = ["task", "Current task", Play];
+const PLACES: Item[] = [["skills", "Routines", Zap], ["history", "History", History]];
+const SETTINGS: Item = ["settings", "Settings", Settings2];
 
 /** The quick bar asks, this window acts and reports back. It is too small to review a
  * request, so a draft opens here. */
@@ -37,7 +35,7 @@ function useBar(openDraft: () => void) {
       receive("to-main", (m) => {
         if (m.type === "hello") report();
         else if (m.type === "start") {
-          if (store.startTask(m.goal, m.mode) && getState().draft) openDraft();
+          if (store.startTask(m.goal, m.mode) && (getState().draft || getState().organize)) openDraft();
         }
         else store[m.type]();
       }),
@@ -48,7 +46,7 @@ function useBar(openDraft: () => void) {
 }
 
 export function App() {
-  const { run, skills, draft } = useStore();
+  const { run, draft, organize } = useStore();
   const [page, setPage] = useState<Page>("home");
   const [opened, setOpened] = useState<string | null>(null);
   const main = useRef<HTMLElement>(null);
@@ -103,28 +101,26 @@ export function App() {
     requestAnimationFrame(() => document.getElementById("goal")?.focus());
   }
 
-  const live = run && !isOver(run);
+  const live = (run && !isOver(run)) || draft?.waiting || organize?.step === "moving" || organize?.step === "undoing";
+  const item = ([id, label, Icon]: Item) => (
+    <button key={id} aria-label={label} title={label} onClick={() => go(id)}
+      aria-current={page === id || (id === "settings" && page === "apps") ? "page" : undefined}>
+      <Icon size={16} aria-hidden="true" />
+      <span>{label}</span>
+      {id === "task" && live && <i className="pulse" />}
+    </button>
+  );
   return (
     <div className="shell">
       <aside>
-        <div className="brand"><Mark /><span>Tandem</span></div>
-        <button className="btn primary new" onClick={newTask}>
+        <div className="brand"><Mark size={22} /><span>Tandem</span>
+          <small title="Only Organize my downloads folder changes files, after you approve the list. Samples are simulated, and your own tasks get a plan.">Preview</small></div>
+        <button className="btn new" aria-label="New task" title="New task (Ctrl K)" onClick={newTask}>
           <Plus size={16} aria-hidden="true" /><span>New task</span><kbd>Ctrl K</kbd>
         </button>
         <nav aria-label="Main">
-          {NAV.map(([id, label, Icon]) => (
-            <button key={id} aria-label={label} title={label} aria-current={page === id ? "page" : undefined}
-              onClick={() => go(id)}>
-              <Icon size={16} aria-hidden="true" />
-              <span>{label}</span>
-              {id === "task" && (live || draft?.waiting) && <i className="pulse" />}
-              {id === "skills" && skills.length > 0 && <b>{skills.length}</b>}
-            </button>
-          ))}
+          {[HOME, ...(live || draft || organize || page === "task" ? [TASK] : []), ...PLACES, SETTINGS].map(item)}
         </nav>
-        <p className="preview" title="Sample tasks are simulated. Your own tasks get a plan. Nothing on your computer is clicked or changed.">
-          <strong>Preview</strong><span>Sample tasks are simulated. Your own tasks get a plan. Nothing on your computer is clicked or changed.</span>
-        </p>
       </aside>
       {/* The key gives each page its own scroll position. */}
       <main key={page} ref={main}>
@@ -132,7 +128,7 @@ export function App() {
         {page === "task" && <Task go={go} />}
         {page === "history" && <HistoryPage go={go} opened={opened} />}
         {page === "skills" && <Skills go={go} />}
-        {page === "apps" && <Apps />}
+        {page === "apps" && <Apps back={() => go("settings")} />}
         {page === "settings" && <SettingsPage go={go} />}
       </main>
       <UndoNotice />
