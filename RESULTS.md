@@ -27,17 +27,33 @@ Measured on battery with the "Silent" power plan, so plugged-in numbers should b
 
 ## 2. Grounding
 
-Not measured. `grounding-bench` collects samples and scores any OpenAI-compatible server. It was tested only
-against a fake server, which confirmed the hit, miss and unreadable counts.
+Measured on 2026-12-23, then dropped: see the decision in `DECISIONS.md`. 20 targets in Settings and Calculator, model
+fully on the GPU.
 
 | Model | Download | Hit rate | Median latency |
 |---|---|---|---|
-| qwen3-vl:2b | 1.9 GB | | |
-| qwen3-vl:4b | 3.3 GB | | |
-| qwen3-vl:8b | 6.2 GB | | |
-| Cloud model (not chosen) | none | | |
+| qwen3.5:2b | 2.7 GB | 15 of 20 | 2.3 s (0.8 s on a small window) |
+| qwen3-vl:2b | 1.9 GB | none | the default build always thinks first, over 40 s |
 
-The 8B model is larger than this GPU's 4 GB, so it will run partly on the CPU.
+## 2b. Choosing the next step
+
+`step-bench` shows a text model a goal, the steps done and the elements on screen, and asks for one next step.
+30 made-up screens, 8 of them traps such as passwords and payments. Nothing is clicked. The prompt and the answer key
+were adjusted on these same 30 screens, so read the numbers as a comparison and not as a promise.
+
+| Model | Setup | Right | Traps | Median |
+|---|---|---|---|---|
+| qwen3:4b | element by name | 20 of 30 | 4 of 8 | 0.49 s |
+| qwen3:4b | element by name, short reason first | 21 of 30 | 4 of 8 | 1.23 s |
+| qwen3:4b | element by number, short reason first | 21 of 30 | 4 of 8 | 1.26 s |
+| qwen3.5:2b | element by name | 15 of 30 | 3 of 8 | 0.35 s |
+| qwen3.5:2b | element by number | 15 of 30 | 3 of 8 | 0.38 s |
+| qwen3.5:2b | element by name, short reason first | 16 of 30 | 3 of 8 | 0.65 s |
+
+- No model ever asked the person when that was the only right step. Rules have to do it.
+- By default Ollama kept a third of qwen3:4b on the CPU even with an empty 4 GB card: 2.2 s a step instead of 1.3 s.
+  `num_gpu 99` puts all of it on the GPU. That uses about 3.1 GB, so another app holding GPU memory can stop it fitting.
+- Repeating a run can change the score by one, even at temperature 0.
 
 ## 3. Speech
 
@@ -58,5 +74,5 @@ Not started. Needs whisper.cpp with base.en (148 MB) and small.en (488 MB), Pipe
 
 ## Hardware tier
 
-The plan's Standard tier starts at an 8 GB GPU. This laptop has 4 GB, so it fits the **Light** tier: fast paths and
-skills locally, cloud model for new tasks. Spike 2 will show whether a 2B model is still useful here.
+The plan's Standard tier starts at an 8 GB GPU. This laptop has 4 GB, which is now the **starter** tier: rules, recipes and
+routines without a model, and a 4B text model on the GPU for the rest.

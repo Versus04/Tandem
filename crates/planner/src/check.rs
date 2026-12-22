@@ -153,7 +153,8 @@ fn words(text: &str) -> Vec<String> {
     text.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(String::from).collect()
 }
 
-fn is_secret_field(name: &str) -> bool {
+/// The name of a field that only the person may fill in.
+pub fn is_secret_field(name: &str) -> bool {
     const WORDS: [&str; 10] =
         ["password", "passcode", "passphrase", "pin", "otp", "cvv", "cvc", "2fa", "secret", "aadhaar"];
     let words = words(name);
@@ -165,7 +166,7 @@ fn is_secret_field(name: &str) -> bool {
 }
 
 /// 13 to 19 digits, spaces or dashes allowed, that pass the card checksum.
-fn has_card_number(text: &str) -> bool {
+pub fn has_card_number(text: &str) -> bool {
     text.split(|c: char| !(c.is_ascii_digit() || c == ' ' || c == '-')).any(|run| {
         let digits: Vec<u32> = run.chars().filter_map(|c| c.to_digit(10)).collect();
         let sum: u32 = digits

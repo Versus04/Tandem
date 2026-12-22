@@ -3395,6 +3395,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ff7589a1859b09232522bb9edf076ca7fcf14ded96685d3fa629db73023ffbb7"
 
 [[package]]
+name = "step-bench"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "serde",
+ "serde_json",
+ "serde_yaml_ng",
+ "tandem-decide",
+ "tandem-planner",
+ "ureq",
+]
+
+[[package]]
 name = "string_cache"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3523,6 +3537,13 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-plugin-global-shortcut",
+]
+
+[[package]]
+name = "tandem-decide"
+version = "0.0.0"
+dependencies = [
+ "tandem-planner",
 ]
 
 [[package]]

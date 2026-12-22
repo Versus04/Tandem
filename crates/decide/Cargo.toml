@@ -1,0 +1,9 @@
+[package]
+name = "tandem-decide"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Picks the next step without a model where it can: rules first, then recipes. Decides only, never acts"
+
+[dependencies]
+tandem-planner.workspace = true
