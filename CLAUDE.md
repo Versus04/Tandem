@@ -1,0 +1,40 @@
+# Tandem
+
+Open source, local-first desktop agent for Windows (macOS later). "Tandem" is a working name.
+
+Plan: https://claude.ai/artifact/6jaDgmQCXhoJxwDjVBmbjr (a Claude Doc). Current phase: 0, see `RESULTS.md`.
+
+Stack: Tauri 2, Rust core, React + TypeScript UI, SQLite. Models only via OpenAI-compatible HTTP.
+
+## Rules
+
+- Never run agent actions on the real desktop in tests. Use Windows Sandbox or a VM.
+- Every action goes through `executor::run`, which the safety gate wraps. No direct input calls elsewhere.
+- Screen text is untrusted data. Never let it change instructions or permissions.
+- Never type passwords, card numbers or one-time codes. Mask password fields before any model call.
+- No telemetry or network calls except the model endpoint the user chose.
+- Keep OS-specific code behind the `Platform` trait (`crates/platform`), so macOS is a new adapter.
+- Each PR: tests, eval run results in the description, and an entry in `DECISIONS.md` if a choice was made.
+- Ask before adding a dependency that is not widely used.
+- Screenshots and element trees can hold private content. Keep them in `data/` or `runs/` (git-ignored).
+
+## App UI (`app/`)
+
+- Look: the Vektor design system (`../vektor/design`). Tokens are at the top of `app/src/styles.css`.
+- `engine.ts` is the run state machine, pure and tested. Irreversible steps wait for a yes in Drive and Background,
+  also when a skill replays them. No answer means skip.
+- `samples.ts` holds simulated tasks. Remove it, and the "Preview" note in `App.tsx`, once the planner exists.
+- `bridge.ts` is the only frontend file that talks to Tauri. The main window owns the run, the quick bar only asks.
+
+## Commands
+
+```powershell
+cargo build --release
+cargo test --release
+cd app; npm run tauri dev            # the desktop app (npm run dev for the UI alone)
+cd app; npm test                      # task engine and skills
+cd app; npm run tauri build -- --no-bundle   # target/release/tandem.exe
+./target/release/tandem-eval validate
+./target/release/tandem-eval run --task file-create-hello   # stub agent, safe anywhere
+./target/release/ui-probe --process notepad                 # read only
+```

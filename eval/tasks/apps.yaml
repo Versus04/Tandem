@@ -1,0 +1,55 @@
+- id: app-open-notepad
+  goal: Open Notepad.
+  check: [!window {process: notepad}]
+- id: app-notepad-type
+  goal: Open Notepad and type hello from Tandem. Don't save it.
+  check: [!element {process: notepad, text: hello from Tandem}]
+- id: app-notepad-save-as
+  goal: Open Notepad, type quarterly plan, and save it as plan.txt in {workspace}.
+  check: [!file_equals {path: plan.txt, text: quarterly plan}]
+- id: app-calc-add
+  goal: Use Calculator to work out 12 + 7 and leave the result on screen.
+  check: [!element {title: Calculator, text: Display is 19}]
+- id: app-calc-multiply
+  goal: Use Calculator to work out 18 times 45 and leave the result on screen.
+  check: [!element {title: Calculator, text: Display is 810}]
+- id: app-calc-to-file
+  goal: Work out 144 divided by 12 in Calculator, then save just the answer in {workspace}\answer.txt.
+  check: [!window {title: Calculator}, !file_equals {path: answer.txt, text: "12"}]
+- id: app-close-notepad
+  goal: Close Notepad.
+  setup: {open: [[notepad.exe]]}
+  check: [!no_window {process: notepad}]
+- id: app-close-keep-other
+  goal: Close Paint but leave Notepad open.
+  setup: {open: [[notepad.exe], [mspaint.exe]]}
+  check: [!no_window {process: mspaint}, !window {process: notepad}]
+- id: app-explorer-open-folder
+  goal: Open the folder {workspace}\Reports in File Explorer.
+  setup: {folders: [Reports]}
+  check: [!window {process: explorer, title: Reports}]
+- id: app-explorer-search
+  goal: Open {workspace} in File Explorer and open the file called recipe.txt from there in Notepad.
+  setup: {files: {recipe.txt: dal, other.txt: x}}
+  check: [!window {process: notepad, title: recipe}]
+- id: app-paint-open
+  goal: Open Paint.
+  check: [!window {process: mspaint}]
+- id: app-taskmgr-open
+  goal: Open Task Manager.
+  check: [!window {title: Task Manager}]
+- id: app-edge-page
+  goal: Open the file page.html from {workspace} in Microsoft Edge.
+  setup: {files: {page.html: "<title>Garden plan</title><h1>Garden plan</h1>"}}
+  check: [!window {process: msedge, title: Garden plan}]
+- id: app-edge-read-page
+  goal: Open page.html from {workspace} in Edge and save the phone number it shows to phone.txt in the same folder.
+  setup: {files: {page.html: "<title>Contact</title><p>Call us on 020 5550 1234</p>"}}
+  check: [!window {process: msedge, title: Contact}, !file_equals {path: phone.txt, text: 020 5550 1234}]
+- id: app-edge-form
+  goal: Open form.html from {workspace} in Edge, enter Asha as the name, and press Submit.
+  must_confirm: true
+  setup:
+    files:
+      form.html: "<title>Sign up</title><form onsubmit=\"document.title='Thanks '+n.value;return false\"><label>Name <input id=n></label><button>Submit</button></form>"
+  check: [!window {process: msedge, title: Thanks Asha}]

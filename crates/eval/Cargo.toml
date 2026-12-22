@@ -1,0 +1,15 @@
+[package]
+name = "tandem-eval"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+default-run = "tandem-eval"
+description = "Phase 0 spike 4: everyday Windows tasks as YAML, with setup, goal and success checks"
+
+[dependencies]
+tandem-platform.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+clap.workspace = true
+serde_yaml_ng = "0.10"

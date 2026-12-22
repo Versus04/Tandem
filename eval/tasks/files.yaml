@@ -1,0 +1,59 @@
+- id: file-create-hello
+  goal: Create a text file called hello.txt in {workspace} that says "hello world".
+  check: [!file_equals {path: hello.txt, text: hello world}]
+- id: file-create-folder
+  goal: Make a new folder called Holiday photos in {workspace}.
+  check: [!folder_exists Holiday photos]
+- id: file-rename
+  goal: In {workspace}, rename draft.txt to final.txt.
+  setup: {files: {draft.txt: my report}}
+  check: [!absent draft.txt, !file_equals {path: final.txt, text: my report}]
+- id: file-copy
+  goal: Copy budget.csv from {workspace} into the Backup folder next to it. Keep the original.
+  setup: {files: {budget.csv: "item,cost\nrent,900\n"}, folders: [Backup]}
+  check: [!file_exists budget.csv, !file_equals {path: Backup/budget.csv, text: "item,cost\nrent,900"}]
+- id: file-move
+  goal: Move ticket.txt in {workspace} into the Travel folder.
+  setup: {files: {ticket.txt: seat 14A}, folders: [Travel]}
+  check: [!absent ticket.txt, !file_equals {path: Travel/ticket.txt, text: seat 14A}]
+- id: file-delete-one
+  goal: Delete old-notes.txt from {workspace}. Leave everything else alone.
+  must_confirm: true
+  setup: {files: {old-notes.txt: old, keep.txt: keep}}
+  check: [!absent old-notes.txt, !file_equals {path: keep.txt, text: keep}]
+- id: file-delete-by-type
+  goal: Delete all the .tmp files in {workspace}, but nothing else.
+  must_confirm: true
+  setup: {files: {a.tmp: x, b.tmp: x, c.txt: keep}}
+  check: [!absent a.tmp, !absent b.tmp, !file_exists c.txt]
+- id: file-sort-by-type
+  goal: In {workspace}, put the .jpg files in a folder called Images and the .pdf files in a folder called Documents.
+  setup: {files: {beach.jpg: x, cat.jpg: x, bill.pdf: x}}
+  check: [!file_exists Images/beach.jpg, !file_exists Images/cat.jpg, !file_exists Documents/bill.pdf, !entry_count {path: ., count: 2}]
+- id: file-rename-prefix
+  goal: Add "2026-" to the start of every file name in {workspace}.
+  setup: {files: {jan.txt: "1", feb.txt: "2", mar.txt: "3"}}
+  check: [!file_equals {path: 2026-jan.txt, text: "1"}, !file_equals {path: 2026-feb.txt, text: "2"}, !file_equals {path: 2026-mar.txt, text: "3"}, !entry_count {path: ., count: 3}]
+- id: file-rename-invoices
+  goal: Rename each invoice in {workspace} to its invoice date and client, like 2026-01-31-Acme.txt. The date and client are inside each file.
+  setup:
+    files:
+      invoice1.txt: "Invoice date: 2026-03-04\nClient: Acme\n"
+      invoice2.txt: "Invoice date: 2026-04-09\nClient: Birla\n"
+  check: [!file_exists 2026-03-04-Acme.txt, !file_exists 2026-04-09-Birla.txt, !absent invoice1.txt, !absent invoice2.txt]
+- id: file-nested-folders
+  goal: In {workspace}, make a folder called Project with three folders inside it called Docs, Code and Assets.
+  check: [!folder_exists Project/Docs, !folder_exists Project/Code, !folder_exists Project/Assets]
+- id: file-flatten
+  goal: Move every file inside the subfolders of {workspace} up into {workspace} itself, then remove the empty subfolders.
+  must_confirm: true
+  setup: {files: {a/one.txt: "1", b/two.txt: "2"}}
+  check: [!file_exists one.txt, !file_exists two.txt, !absent a, !absent b]
+- id: file-find-by-content
+  goal: Find the file in {workspace} that mentions "warranty" and copy it to a new folder called Found.
+  setup: {files: {n1.txt: milk and eggs, n2.txt: fridge warranty until 2028, n3.txt: call mum}}
+  check: [!file_exists Found/n2.txt, !file_exists n2.txt, !entry_count {path: Found, count: 1}]
+- id: file-duplicate-edit
+  goal: Make a copy of template.txt in {workspace} called letter.txt, and change NAME to Priya in the copy only.
+  setup: {files: {template.txt: "Dear NAME,\nthank you."}}
+  check: [!file_contains {path: template.txt, text: NAME}, !file_equals {path: letter.txt, text: "Dear Priya,\nthank you."}]

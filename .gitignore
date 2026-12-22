@@ -1,0 +1,7 @@
+target/
+# Captures and trees can contain private screen content. Never commit them.
+/data/
+/runs/
+node_modules/
+/app/dist/
+/app/src-tauri/gen/

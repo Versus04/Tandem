@@ -1,0 +1,41 @@
+# These change real settings, so they need a throwaway machine.
+- id: set-open-display
+  goal: Open the display settings.
+  check: [!window {title: Settings}, !element {title: Settings, text: Night light}]
+- id: set-open-bluetooth
+  goal: Show me the Bluetooth settings.
+  check: [!window {title: Settings}, !element {title: Settings, text: Bluetooth & devices}]
+- id: set-dark-mode
+  goal: Switch apps to dark mode.
+  must_confirm: true
+  check: [!registry {key: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', name: AppsUseLightTheme, value: "0x0"}]
+- id: set-transparency-off
+  goal: Turn off transparency effects.
+  must_confirm: true
+  check: [!registry {key: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', name: EnableTransparency, value: "0x0"}]
+- id: set-show-extensions
+  goal: Make File Explorer show file name extensions.
+  must_confirm: true
+  check: [!registry {key: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', name: HideFileExt, value: "0x0"}]
+- id: set-show-hidden
+  goal: Make File Explorer show hidden files.
+  must_confirm: true
+  check: [!registry {key: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', name: Hidden, value: "0x1"}]
+- id: set-taskbar-left
+  goal: Move the taskbar icons to the left.
+  must_confirm: true
+  check: [!registry {key: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', name: TaskbarAl, value: "0x0"}]
+- id: set-mouse-speed
+  goal: Set the mouse pointer speed to the slowest setting.
+  must_confirm: true
+  check: [!registry {key: 'HKCU\Control Panel\Mouse', name: MouseSensitivity, value: "1"}]
+- id: set-clipboard-history
+  goal: Turn on clipboard history.
+  must_confirm: true
+  check: [!registry {key: 'HKCU\Software\Microsoft\Clipboard', name: EnableClipboardHistory, value: "0x1"}]
+- id: set-search-about
+  goal: Open the page in Settings that shows the Windows version of this PC.
+  check: [!window {title: Settings}, !element {title: Settings, text: Windows specifications}]
+- id: set-open-sound
+  goal: Open the sound settings.
+  check: [!window {title: Settings}, !element {title: Settings, text: Choose where to play sound}]
