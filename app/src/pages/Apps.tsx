@@ -1,4 +1,4 @@
-import { LockKeyhole, RefreshCw } from "lucide-react";
+import { ArrowLeft, LockKeyhole, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { inApp, openApps, readWindow, type OpenApp, type Row } from "../bridge";
 import { appName } from "../names";
@@ -9,7 +9,7 @@ import { setSettings, useStore } from "../store";
 interface Reading { app: OpenApp; rows?: Row[]; problem?: string }
 
 /** Real data: this page uses the phase 0 screen reader. It only reads. */
-export function Apps() {
+export function Apps({ back }: { back: () => void }) {
   const { settings } = useStore();
   const [apps, setApps] = useState<OpenApp[] | null>(null);
   const [busy, setBusy] = useState(inApp);
@@ -51,6 +51,7 @@ export function Apps() {
   return (
     <>
       <header>
+        <button className="btn icon" aria-label="Back to Settings" title="Back to Settings" onClick={back}><ArrowLeft size={16} aria-hidden="true" /></button>
         <h1 className="grow">Apps</h1>
         <span className="meta" role="status">
           {busy ? "Looking for open windows" : apps && !failed && (

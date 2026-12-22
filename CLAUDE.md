@@ -23,7 +23,9 @@ Stack: Tauri 2, Rust core, React + TypeScript UI, SQLite. Models only via OpenAI
 - Look: the Vektor design system (`../vektor/design`). Tokens are at the top of `app/src/styles.css`.
 - `engine.ts` is the run state machine, pure and tested. Irreversible steps wait for a yes in Drive and Background,
   also when a skill replays them. No answer means skip.
-- `samples.ts` holds simulated tasks. Remove it, and the "Preview" note in `App.tsx`, once the planner exists.
+- `samples.ts` holds simulated tasks. Remove it once tasks really run, with the "Preview" label in
+  `App.tsx` and the "Simulated" notes in `Home.tsx` and `Task.tsx`.
+- The UI says "routine" for what the code calls a skill. Use plain words, and keep each page to one main action.
 - `bridge.ts` is the only frontend file that talks to Tauri. The main window owns the run, the quick bar only asks.
 
 ## Planner (`crates/planner`)

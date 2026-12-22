@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { X, Zap } from "lucide-react";
 import { useState } from "react";
 import type { Page } from "../App";
 import { Empty } from "../parts";
@@ -13,18 +13,16 @@ export function Skills({ go }: { go: (page: Page) => void }) {
   const skill = skills.find((s) => s.id === picked) ?? skills[0];
   return (
     <>
-      <header><h1>Skills</h1></header>
+      <header><h1>Routines</h1></header>
       <div className="page wide">
         {!skill ? (
-          <>
-            <Empty title="Teach Tandem your first routine">
-              Run a task once, then choose “Save as skill” when it finishes. From then on the same request replays in seconds, without a model.
-            </Empty>
-            <button className="btn primary" onClick={() => go("home")}>New task</button>
-          </>
+          <Empty icon={<Zap size={18} />} title="No routines yet"
+            action={<button className="btn primary" onClick={() => go("home")}>Start a task</button>}>
+            Do a task once and save it. After that it takes one click.
+          </Empty>
         ) : (
           <div className="skills">
-            <ul className="list pick" aria-label="Your skills">
+            <ul className="list pick" aria-label="Your routines">
               {skills.map((s) => (
                 <li key={s.id}>
                   <button aria-current={s.id === skill.id || undefined} onClick={() => setPicked(s.id)}>
@@ -66,14 +64,14 @@ function Detail({ skill, run, error }: { skill: Skill; run: () => void; error: s
   return (
     <article className="detail">
       <div className="row spread">
-        <input className="title-input" aria-label="Skill name" value={name} onChange={(e) => setName(e.target.value)}
+        <input className="title-input" aria-label="Routine name" value={name} onChange={(e) => setName(e.target.value)}
           onBlur={rename} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
-        <button className="btn primary" onClick={run}>Run skill</button>
+        <button className="btn primary" onClick={run}>Run</button>
       </div>
       {error && <p className="error-text" role="status">{error}</p>}
       <Compare first={skill.firstMs} replay={skill.replays.length ? average(skill.replays) : null} />
 
-      <h2>Runs when you say</h2>
+      <h2>Runs when you type</h2>
       <ul className="phrases">
         {skill.triggers.map((t) => (
           <li key={t}>{t}
@@ -106,7 +104,7 @@ function Detail({ skill, run, error }: { skill: Skill; run: () => void; error: s
       </div>
 
       <div className="row end">
-        <button className="btn" onClick={() => store.deleteSkill(skill.id)}>Delete skill</button>
+        <button className="btn" onClick={() => store.deleteSkill(skill.id)}>Delete routine</button>
       </div>
     </article>
   );

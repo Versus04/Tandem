@@ -2,7 +2,7 @@ import { ArrowUp, Maximize2, Pause, Play, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { hideBar, receive, resizeBar, send, showMain, type ToBar } from "./bridge";
 import { isAsking, isOver, isWaiting, type Mode } from "./engine";
-import { ConfirmCard, headline, Mark, MODES, onDoubleEscape, StepTrack } from "./parts";
+import { ConfirmCard, headline, Mark, ModeSelect, onDoubleEscape, StepTrack } from "./parts";
 
 /** The small window that floats over other apps. It holds no state of its own. */
 export function Bar() {
@@ -57,7 +57,7 @@ export function Bar() {
               : <button className="btn" onClick={() => { setHidden(show.id); setGoal(""); }}>New task</button>}
             <button className="btn icon" aria-label="Open Tandem" onClick={showMain}><Maximize2 size={14} /></button>
           </div>
-          {!isWaiting(show) && !isAsking(show) && !show.plannedBy && <StepTrack run={show} />}
+          {!isWaiting(show) && !isAsking(show) && !show.plannedBy && <StepTrack run={show} plain />}
           <ConfirmCard run={show} onYes={() => send("to-main", { type: "confirm" })} onNo={() => send("to-main", { type: "deny" })} />
         </>
       ) : (
@@ -66,10 +66,8 @@ export function Bar() {
           if (goal.trim()) send("to-main", { type: "start", goal, mode: current });
         }}>
           <Mark size={24} />
-          <input className="grow" autoFocus aria-label="Task" placeholder="Ask Tandem to do something" value={goal} onChange={(e) => setGoal(e.target.value)} />
-          <select aria-label="Mode" value={current} title={MODES[current].hint} onChange={(e) => setMode(e.target.value as Mode)}>
-            {(Object.keys(MODES) as Mode[]).map((m) => <option key={m} value={m}>{MODES[m].name}</option>)}
-          </select>
+          <input className="grow" autoFocus aria-label="Task" placeholder="What do you want done?" value={goal} onChange={(e) => setGoal(e.target.value)} />
+          <ModeSelect value={current} onChange={setMode} />
           <button className="btn primary icon" aria-label="Start task" disabled={!goal.trim()}><ArrowUp size={16} /></button>
         </form>
       )}
