@@ -48,7 +48,7 @@ export function HistoryPage({ go, opened }: { go: (page: Page) => void; opened: 
         <h1 className="grow">History</h1>
         {history.length > 0 && (sure ? (
           <div className="row">
-            <span className="meta">Clear all {history.length}? You can undo this for 10 seconds.</span>
+            <span className="meta">Clear all {history.length}?</span>
             <button className="btn" onClick={() => setSure(false)}>Keep history</button>
             <button className="btn danger" onClick={() => { store.clearHistory(); setSure(false); }}>Clear history</button>
           </div>
@@ -56,9 +56,9 @@ export function HistoryPage({ go, opened }: { go: (page: Page) => void; opened: 
       </header>
       <div className="page">
         {history.length === 0 ? (
-          <Empty icon={<History size={18} />} title="No tasks yet">Everything Tandem does is listed here. It stays on this computer.</Empty>
+          <Empty icon={<History aria-hidden="true" />} title="No tasks yet">What Tandem does is listed here, on this computer only.</Empty>
         ) : (
-          <table>
+          <div className="history"><table>
             <thead><tr><th>Task</th><th>When</th><th>Result</th></tr></thead>
             <tbody>
               {history.map((r) => (
@@ -74,7 +74,7 @@ export function HistoryPage({ go, opened }: { go: (page: Page) => void; opened: 
                 </Fragment>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
     </>

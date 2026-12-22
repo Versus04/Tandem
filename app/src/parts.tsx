@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import { activeStep, isAsking, skippedSteps, stoppedAt, type Handler, type Mode, type Run, type RunState, type Step } from "./engine";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { activeStep, CONFIRM_MS, isAsking, skippedSteps, stoppedAt, type Handler, type Mode, type Run, type RunState, type Step } from "./engine";
 import * as store from "./store";
 
 export function Mark({ size = 28 }: { size?: number }) {
@@ -27,9 +27,9 @@ export const MODES: Record<Mode, { name: string; hint: string }> = {
 
 export function ModeSelect({ value, onChange }: { value: Mode; onChange: (mode: Mode) => void }) {
   return (
-    <select className="mode" aria-label="How Tandem should do it" title={MODES[value].hint} value={value}
+    <select className="mode" aria-label="How Tandem should do it" value={value}
       onChange={(e) => onChange(e.target.value as Mode)}>
-      {(Object.keys(MODES) as Mode[]).map((m) => <option key={m} value={m}>{MODES[m].name}</option>)}
+      {(Object.keys(MODES) as Mode[]).map((m) => <option key={m} value={m} data-hint={MODES[m].hint}>{MODES[m].name}</option>)}
     </select>
   );
 }
@@ -63,16 +63,45 @@ export function StatusBadge({ run, live }: { run: Run; live?: boolean }) {
   );
 }
 
-/** One segment per step, as wide as the time it took. Colour says who handled it, unless `plain`. */
-export function StepTrack({ run, plain }: { run: Run; plain?: boolean }) {
-  const total = run.steps.reduce((sum, s) => sum + s.ms, 0);
+interface Part { ms: number; done: number; look?: string }
+
+/** Time as a ruler: `full` milliseconds long, one tick a second, inked where time was used. */
+function Rail({ full, parts, look = "", from }: { full: number; parts: Part[]; look?: string; from?: number }) {
+  // Longer runs get a tick for every 5 seconds, minute or 5 minutes, so the ticks never run together.
+  const tick = [1000, 5000, 60_000].find((t) => full / t <= 40) ?? 300_000;
   return (
-    <div className={plain ? "track plain" : "track"} aria-hidden="true">
-      {run.steps.map((s, i) => (
-        <div key={i} className={`seg ${s.handler} ${s.state}`} style={{ flexGrow: Math.max(s.ms / total, 0.04) }}>
-          <span style={{ transform: `scaleX(${s.state === "done" ? 1 : Math.min(s.spent / s.ms, 1)})` }} />
-        </div>
+    <div className={`rail ${look}`} style={{ "--ticks": full / tick, "--from": from } as CSSProperties} aria-hidden="true">
+      {parts.map((p, i) => (
+        <i key={i} className={p.look} style={{ width: `${(p.ms / full) * 100}%` }}><b style={{ transform: `scaleX(${Math.min(p.done, 1)})` }} /></i>
       ))}
+    </div>
+  );
+}
+
+/** Nobody timed the steps when they were only listed, or done by hand. */
+export const isTimed = (run: Run) => run.mode === "drive" || run.mode === "background";
+
+/** A run on the ruler. With `first`, the time of a routine's first run, the rest of the ruler is time saved. */
+export function RunRail({ run, first = 0, look }: { run: Run; first?: number; look?: string }) {
+  const timed = isTimed(run);
+  const steps = run.steps.map((s) => ({ ms: s.ms, done: run.mode === "dry" ? 0 : s.state === "done" ? 1 : s.spent / s.ms, look: s.state }));
+  const parts = timed && run.planningMs ? [{ ms: run.planningMs, done: run.spent / run.planningMs, look: "thinking" }, ...steps] : steps;
+  const total = parts.reduce((sum, p) => sum + p.ms, 0);
+  return <Rail full={timed ? Math.max(total, first) : total} parts={parts} look={`${timed ? "" : "plain"} ${look ?? ""}`} />;
+}
+
+/** What a routine is for: how long it takes now, on a ruler as long as its first run. */
+export function FasterRail({ first, now, look }: { first: number; now: number | null; look?: string }) {
+  if (now === null) return <Rail full={first} parts={[]} look={look} />;
+  const full = Math.max(first, now);
+  return <Rail full={full} parts={[{ ms: now, done: 1 }]} look={look} from={full / now} />;
+}
+
+/** One segment per step, as wide as the time it took. Colour says who handled it. */
+export function StepTrack({ run }: { run: Run }) {
+  return (
+    <div className="track" aria-hidden="true">
+      {run.steps.map((s, i) => <div key={i} className={`seg ${s.handler} ${s.state}`} style={{ flexGrow: s.ms }} />)}
     </div>
   );
 }
@@ -139,8 +168,10 @@ function Question({ run, step, onYes, onNo }: { run: Run; step: Step; onYes: () 
       <div className="row">
         <span className="meta num">{run.state === "paused" ? "On hold. Resume to answer." : `Skips in ${Math.ceil(run.confirmLeft / 1000)} s. Pause to hold.`}</span>
         <button className="btn" disabled={run.state === "paused"} onClick={onNo}>Skip this step</button>
-        <button className="btn primary" disabled={run.state === "paused"} onClick={onYes}>{step.title}</button>
+        {/* Not the blue button: nothing here should be pressed out of habit. */}
+        <button className="btn" disabled={run.state === "paused"} onClick={onYes}>{step.title}</button>
       </div>
+      <i className="left" style={{ transform: `scaleX(${run.confirmLeft / CONFIRM_MS})` }} aria-hidden="true" />
     </section>
   );
 }
@@ -148,7 +179,7 @@ function Question({ run, step, onYes, onNo }: { run: Run; step: Step; onYes: () 
 export function Empty({ icon, title, action, children }: { icon?: ReactNode; title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <div className="empty">
-      {icon && <span className="tile" aria-hidden="true">{icon}</span>}
+      {icon}
       <h2>{title}</h2>
       <p>{children}</p>
       {action}

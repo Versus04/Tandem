@@ -1,9 +1,9 @@
 import { Check, ChevronRight, Cloud, Minus, Pause, Play, Square } from "lucide-react";
 import { useState } from "react";
 import type { Page } from "../App";
-import { isAsking, isOver, skippedSteps, stoppedAt, type Run, type Step } from "../engine";
-import { ConfirmCard, Empty, HANDLERS, headline, Legend, MODES, seconds, StatusBadge, StepTrack } from "../parts";
-import { average, canSave } from "../skills";
+import { isAsking, isOver, isWaiting, skippedSteps, stoppedAt, type Run, type Step } from "../engine";
+import { ConfirmCard, Empty, HANDLERS, headline, isTimed, Legend, MODES, RunRail, seconds, StatusBadge, StepTrack } from "../parts";
+import { canSave } from "../skills";
 import * as store from "../store";
 import { useStore } from "../store";
 import { Organize } from "./Organize";
@@ -11,7 +11,7 @@ import { PlanDraft } from "./PlanDraft";
 import { PlanResult } from "./PlanResult";
 
 export function Task({ go }: { go: (page: Page) => void }) {
-  const { run, draft, organize } = useStore();
+  const { run, draft, organize, skills } = useStore();
   if (draft) return <PlanDraft close={() => go("home")} />;
   if (organize) return <Organize now={organize} close={() => go("home")} />;
   if (run?.plannedBy) return <PlanResult run={run} />;
@@ -20,7 +20,7 @@ export function Task({ go }: { go: (page: Page) => void }) {
       <>
         <header><h1>Current task</h1></header>
         <div className="page">
-          <Empty icon={<Play size={18} />} title="Nothing is running"
+          <Empty icon={<Play aria-hidden="true" />} title="Nothing is running"
             action={<button className="btn primary" onClick={() => go("home")}>New task</button>}>
             Start a task and follow it here, step by step.
           </Empty>
@@ -32,6 +32,7 @@ export function Task({ go }: { go: (page: Page) => void }) {
   const over = isOver(run);
   const last = stoppedAt(run);
   const done = run.steps.filter((s) => s.state === "done").length;
+  const first = skills.find((s) => s.id === run.skillId)?.firstMs;
   const at = run.steps.findIndex((s) => s.state === "active");
   return (
     <>
@@ -49,14 +50,15 @@ export function Task({ go }: { go: (page: Page) => void }) {
           </div>
         )}
       </header>
-      <div className="page">
+      <div className={isWaiting(run) || isAsking(run) ? "page waiting" : "page"}>
         <section className="progress">
           <div className="row spread">
             <p className="now">{isAsking(run) ? "Waiting for your OK" : run.state === "guide" ? "Waiting for you"
-              : !over && at >= 0 ? `Step ${at + 1} of ${run.steps.length}` : headline(run)}</p>
-            <span className="meta num">{over && `${done} of ${run.steps.length} steps, `}{seconds(run.spent)}</span>
+              : faster(run, first) ?? headline(run)}</p>
+            <span className="meta num">{over ? `${done} of ${run.steps.length} steps` : at >= 0 && `Step ${at + 1} of ${run.steps.length}`}</span>
           </div>
-          <StepTrack run={run} plain />
+          <RunRail run={run} first={first} look="big" />
+          {isTimed(run) && <p className="ends meta num"><span>{seconds(run.spent)}</span>{first && <span>First time {seconds(first)}</span>}</p>}
           <p className="meta">Simulated, so nothing on your computer changes.{!over && <> Press <kbd>Esc</kbd> twice to stop.</>}</p>
         </section>
         <ConfirmCard run={run} onYes={store.confirm} onNo={store.deny} />
@@ -75,6 +77,7 @@ export function Task({ go }: { go: (page: Page) => void }) {
           <summary>Details</summary>
           <StepTrack run={run} />
           <Legend run={run} />
+          {run.planningMs > 0 && isTimed(run) && <p className="meta">The lighter part at the start is working out the steps. A routine skips it.</p>}
           <p className="meta">{MODES[run.mode].name}, in {run.app}. {MODES[run.mode].hint}</p>
         </details>
       </div>
@@ -102,6 +105,13 @@ function StepRow({ step, dry, stopped }: { step: Step; dry: boolean; stopped: bo
   );
 }
 
+/** For a routine that did everything: how it compares with its first run. */
+function faster(run: Run, first?: number): string | undefined {
+  if (!first || run.state !== "done" || !isTimed(run) || skippedSteps(run).length) return;
+  const times = Math.floor(first / run.spent);
+  return times >= 2 ? `${times} times faster than the first time` : `Done in ${seconds(run.spent)}`;
+}
+
 /** The point of Tandem: after a task works once, keep it. */
 function Finished({ run, go }: { run: Run; go: (page: Page) => void }) {
   const { skills, settings } = useStore();
@@ -110,46 +120,34 @@ function Finished({ run, go }: { run: Run; go: (page: Page) => void }) {
   const skipped = skippedSteps(run);
   if (run.state === "stopped")
     return (
-      <section className="callout quiet">
-        <div><h2>Try again?</h2><p>Steps that finished stay done. Running again starts from the first step.</p></div>
+      <section className="callout">
+        <div><h2>Try again?</h2><p>It starts over. Finished steps stay done.</p></div>
         <button className="btn primary" onClick={() => again()}>Run again</button>
       </section>
     );
   if (run.mode === "dry") {
     const mode = settings.mode === "background" ? "background" : "drive";
     return (
-      <section className="callout quiet">
-        <div><h2>Do it for real?</h2><p>{MODES[mode].hint} Tandem still asks before anything that can't be undone.</p></div>
+      <section className="callout">
+        <div><h2>Do it for real?</h2><p>Tandem asks before anything that can't be undone.</p></div>
         <button className="btn primary" onClick={() => again(mode)}>{MODES[mode].name}</button>
       </section>
     );
   }
   if (skipped.length)
     return (
-      <section className="callout quiet">
+      <section className="callout">
         <div>
           <h2>Not done: {skipped.map((s) => s.title).join(", ")}</h2>
-          <p>The other steps finished. Running again starts from the first step.</p>
+          <p>The rest is done. Running again starts over.</p>
         </div>
         <button className="btn primary" onClick={() => again()}>Run again</button>
       </section>
     );
-  const skill = skills.find((s) => s.id === run.skillId);
-  if (skill && skill.replays.length > 0) {
-    const times = Math.floor(skill.firstMs / run.spent);
-    return (
-      <section className="callout">
-        <div>
-          <h2>{times >= 2 ? `${times} times faster than the first time` : `Done in ${seconds(run.spent)}`}</h2>
-          <Compare first={skill.firstMs} replay={average(skill.replays)} />
-        </div>
-      </section>
-    );
-  }
   if (skills.some((s) => s.id === `skill-${run.id}`))
     return (
       <section className="callout">
-        <div><h2>Routine saved</h2><p>Run it from Home with one click.</p></div>
+        <div><h2>Routine saved</h2></div>
         <div className="row">
           <button className="btn" onClick={() => go("skills")}>View routines</button>
           <button className="btn primary" onClick={() => store.startTask(run.goal)}>Run it now</button>
@@ -161,22 +159,9 @@ function Finished({ run, go }: { run: Run; go: (page: Page) => void }) {
     <section className="callout">
       <div>
         <h2>Do this often?</h2>
-        <p>Save it as a routine. Next time it takes one click and runs faster.</p>
+        <p>Next time it takes one click.</p>
       </div>
       <button className="btn primary" onClick={() => store.saveSkill(run)}>Save as routine</button>
     </section>
-  );
-}
-
-export function Compare({ first, replay }: { first: number; replay: number | null }) {
-  return (
-    <dl className="compare">
-      <div><dt>First run</dt><dd><i className="bar-first" style={{ width: "100%" }} /></dd><dd className="num">{seconds(first)}</dd></div>
-      <div>
-        <dt>Now</dt>
-        <dd>{replay !== null && <i className="bar-skill" style={{ width: `${Math.max((replay / first) * 100, 2)}%` }} />}</dd>
-        <dd className="num">{replay === null ? "Not run yet" : seconds(replay)}</dd>
-      </div>
-    </dl>
   );
 }

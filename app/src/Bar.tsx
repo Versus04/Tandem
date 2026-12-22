@@ -2,7 +2,7 @@ import { ArrowUp, Maximize2, Pause, Play, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { hideBar, receive, resizeBar, send, showMain, type ToBar } from "./bridge";
 import { isAsking, isOver, isWaiting, type Mode } from "./engine";
-import { ConfirmCard, headline, Mark, ModeSelect, onDoubleEscape, StepTrack } from "./parts";
+import { ConfirmCard, headline, Mark, ModeSelect, onDoubleEscape, RunRail } from "./parts";
 
 /** The small window that floats over other apps. It holds no state of its own. */
 export function Bar() {
@@ -28,6 +28,8 @@ export function Bar() {
   useEffect(() => {
     const twice = onDoubleEscape(() => send("to-main", { type: "stop" }));
     const keys = (e: KeyboardEvent) => {
+      // Escape in an open menu only closes the menu.
+      if (e.target instanceof HTMLSelectElement) return;
       if (busy) twice(e);
       else if (e.key === "Escape") hideBar();
     };
@@ -57,7 +59,7 @@ export function Bar() {
               : <button className="btn" onClick={() => { setHidden(show.id); setGoal(""); }}>New task</button>}
             <button className="btn icon" aria-label="Open Tandem" onClick={showMain}><Maximize2 size={14} /></button>
           </div>
-          {!isWaiting(show) && !isAsking(show) && !show.plannedBy && <StepTrack run={show} plain />}
+          {!isWaiting(show) && !isAsking(show) && !show.plannedBy && <RunRail run={show} />}
           <ConfirmCard run={show} onYes={() => send("to-main", { type: "confirm" })} onNo={() => send("to-main", { type: "deny" })} />
         </>
       ) : (

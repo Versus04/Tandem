@@ -83,7 +83,7 @@ export function ModelSettings({ go }: { go: (page: Page) => void }) {
     }
   }
 
-  if (!inApp) return <p className="lead">Open the desktop app to connect a model.</p>;
+  if (!inApp) return <div className="settings"><p className="blocked meta">Open the desktop app to connect a model.</p></div>;
 
   const locked = info !== null && needsKey(info);
   const failed = Object.values(notes).some((n) => n.bad);
@@ -99,7 +99,7 @@ export function ModelSettings({ go }: { go: (page: Page) => void }) {
   );
 
   return (
-    <div className="model">
+    <div className="settings model">
       <div className="field">
         <label htmlFor="service">Service</label>
         <select id="service" value={other ? "other" : address} aria-describedby={other ? "service-hint" : "service-hint service-note"}
@@ -160,7 +160,7 @@ export function ModelSettings({ go }: { go: (page: Page) => void }) {
         </>
       )}
       {isReady(settings.planner, info) && !failed && (
-        <div className="callout quiet">
+        <div className="ready">
           {/* Typing a name would announce every letter. */}
           <div aria-live={byHand || models.length === 0 ? "off" : "polite"}><p><strong>Ready.</strong> {model} will plan your tasks.</p></div>
           <button type="button" className="btn primary" onClick={() => go("home")}>Back to Home</button>

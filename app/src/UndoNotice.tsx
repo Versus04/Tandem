@@ -8,7 +8,7 @@ export function UndoNotice() {
       onFocus={() => hold("focus", true)} onBlur={() => hold("focus", false)}>
       {/* The key makes the same words count as news when they come twice. */}
       <p role="status">{notice && <span key={notice.id}>{notice.text}</span>}</p>
-      {notice?.undo && <button className="btn small" onClick={notice.undo}>Undo</button>}
+      {notice?.undo && <button className="btn" onClick={notice.undo}>Undo</button>}
     </div>
   );
 }

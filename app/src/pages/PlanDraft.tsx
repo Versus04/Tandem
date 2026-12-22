@@ -83,13 +83,13 @@ export function PlanDraft({ close }: { close: () => void }) {
                     value={draft.answer ?? ""} onChange={(e) => store.setAnswer(e.target.value)} />
                   <button className="btn" disabled={!unadded || !goal.trim()}>Add to task</button>
                 </div>
-                <p id="answer-note" className="meta">This adds your answer to the task below, not the question, so answer in full words. Nothing is sent yet.</p>
+                <p id="answer-note" className="meta">Only your answer is added, not the question, so use full words. Nothing is sent yet.</p>
               </form>
             </div>
           </section>
         )}
         {draft.stopped && sent && (
-          <section className="callout quiet" role="status">
+          <section className="callout" role="status">
             <div><h2>You stopped waiting</h2><p>{alreadySent(sent)} Tandem will ignore the answer.</p></div>
           </section>
         )}
@@ -113,7 +113,7 @@ export function PlanDraft({ close }: { close: () => void }) {
               {!problem && <> <button className="link-text" onClick={retry}>Try again</button></>}
             </p>
           )}
-          <p id="window-note" className="meta">Pick the app this task starts in. The model gets the names and text in it, never a picture or a password.</p>
+          <p id="window-note" className="meta">The model gets its names and text, never a picture or a password.</p>
         </div>
         <section className="send">
           {/* Only this short part is read aloud, not the whole request. */}

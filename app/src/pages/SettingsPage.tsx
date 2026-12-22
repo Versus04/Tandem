@@ -30,7 +30,7 @@ export function SettingsPage({ go }: { go: (page: Page) => void }) {
             : shortcut === undefined ? "Checking which shortcut is free."
             : shortcut
             ? <>Press <kbd>{shortcut}</kbd> to ask from any app.</>
-            : "Other apps use the shortcuts Tandem tried. Open the bar here or from the tray."}>
+            : "No shortcut was free. Open it here or from the tray."}>
             <button className="btn" onClick={showBar} disabled={!inApp}>Show quick bar</button>
           </Setting>
         </div>
@@ -46,10 +46,10 @@ export function SettingsPage({ go }: { go: (page: Page) => void }) {
               ))}
             </ul>
           )}
-          <Setting name="Asks before anything that can't be undone" hint="Like sending, deleting or paying. With no answer in 30 seconds, it skips the step.">
+          <Setting name="Asks before anything that can't be undone" hint="No answer in 30 seconds means it skips the step.">
             <span className="meta">Always on</span>
           </Setting>
-          <Setting name="Never types secrets" hint="You enter passwords, card numbers and one-time codes yourself.">
+          <Setting name="Never types secrets" hint="You type passwords, card numbers and codes yourself.">
             <span className="meta">Always on</span>
           </Setting>
         </div>

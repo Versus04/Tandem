@@ -60,13 +60,13 @@ export function Apps({ back }: { back: () => void }) {
         </span>
         <button className="btn refresh" onClick={() => busy || refresh()} disabled={!inApp} aria-disabled={busy || undefined}><RefreshCw size={14} aria-hidden="true" />Refresh</button>
       </header>
-      <div className="page wide">
-        <p className="lead">Choose what Tandem may work in, and see exactly what it reads. Nothing you look at here leaves this computer.</p>
+      <div className="page">
+        <p className="lead">See what Tandem reads, and block what it shouldn't. Nothing here leaves this computer.</p>
         {!inApp && <Empty title="Open the desktop app to see your windows">This page needs the Tandem app. A browser can't list other windows.</Empty>}
         {failed && <p className="error-text" role="alert">Tandem couldn't list your windows. Choose Refresh to try again. ({failed})</p>}
         {apps?.length === 0 && <Empty title="No open windows found">Open an app, then choose Refresh.</Empty>}
         {apps && apps.length > 0 && (
-          <div className="skills">
+          <div className="apps">
             <ul className="list" aria-label="Open windows">
               {apps.map((a) => {
                 const off = a.blocked || userBlocked(a);
@@ -80,16 +80,16 @@ export function Apps({ back }: { back: () => void }) {
                       <span className="meta lock"><LockKeyhole size={12} aria-hidden="true" />Always blocked</span>
                     ) : (
                       <div className="row">
-                        {!off && <button className="btn small" onClick={() => look(a)}>See what it reads</button>}
-                        <button className="btn small" onClick={() => toggle(a)}>{off ? "Allow" : "Block"}</button>
+                        {!off && <button className="btn" onClick={() => look(a)}>See what it reads</button>}
+                        <button className="btn" onClick={() => toggle(a)}>{off ? "Allow" : "Block"}</button>
                       </div>
                     )}
                   </li>
                 );
               })}
             </ul>
-            <section className="detail">
-              {!picked ? <Empty title="Pick a window">Tandem reads names and text from an app, like a screen reader does. It never reads password fields.</Empty>
+            <section>
+              {!picked ? <Empty title="Pick a window">Tandem reads names and text, never password fields.</Empty>
                 : closed ? <Empty title="That window is closed">“{picked.title}” is no longer open. Pick another window.</Empty>
                 : reading.problem ? <p className="error-text" role="alert">{reading.problem}</p>
                 : !rows ? <p className="meta">Reading {picked.title}</p>
