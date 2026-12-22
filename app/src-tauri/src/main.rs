@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod eyes;
+mod organize;
 mod planning;
 
 use eyes::{Eyes, OpenApp, Row};
@@ -115,11 +116,15 @@ fn main() {
             planning::list_models,
             planning::preview_plan,
             planning::make_plan,
+            organize::read_downloads,
+            organize::move_downloads,
+            organize::undo_downloads,
         ])
         .setup(|app| {
             let shortcut = BAR_SHORTCUTS.iter().find(|(_, modifiers)| {
                 app.global_shortcut().register(Shortcut::new(Some(*modifiers), Code::Space)).is_ok()
             });
+            app.manage(organize::organizer(app.path().app_local_data_dir()?));
             app.manage(BarShortcut(shortcut.map(|(name, _)| *name)));
             place_bar(app.handle())?;
 

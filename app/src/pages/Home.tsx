@@ -1,7 +1,9 @@
 import { FolderOpen, Mail, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Page } from "../App";
+import { inApp } from "../bridge";
 import { isOver } from "../engine";
+import { isOrganize } from "../organize";
 import { ago, headline, ModeSelect, seconds, StatusBadge, StepTrack } from "../parts";
 import { findSample, SAMPLES } from "../samples";
 import { average, matchSkill } from "../skills";
@@ -9,13 +11,17 @@ import * as store from "../store";
 import { useStore } from "../store";
 
 export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
-  const { run, draft, history, skills, settings, error, typed: goal } = useStore();
-  const skill = matchSkill(goal, skills);
+  const { run, draft, history, skills: saved, settings, error, typed: goal } = useStore();
+  // In the app this one is real, and never replayed as a simulated routine.
+  const isReal = (task: string) => inApp && isOrganize(task);
+  const skills = saved.filter((s) => !isReal(s.triggers[0] ?? ""));
+  const skill = isReal(goal) ? null : matchSkill(goal, saved);
   /** Neither a routine nor a sample, so a model has to plan it. */
   const own = goal.trim() !== "" && !skill && !findSample(goal);
   const noModel = !settings.planner.model;
   // A sample that became a routine is not offered twice.
-  const samples = SAMPLES.filter((s) => !matchSkill(s.goal, skills));
+  const samples = SAMPLES.filter((s) => !isReal(s.goal) && !matchSkill(s.goal, skills));
+  const real = SAMPLES.filter((s) => isReal(s.goal));
 
   function begin(task: string, instead = false) {
     if (task.trim() && store.startTask(task, settings.mode, instead)) go("task");
@@ -46,7 +52,7 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
       </form>
       <p id="goal-note" className={error ? "note error-text" : "note"} role="status">
         {error ?? (skill ? "This is one of your routines."
-          : !own ? "" : noModel ? "Tandem needs a model to plan your own tasks. Your text stays here while you set one up."
+          : isReal(goal) ? "You see the list before anything moves." : !own ? "" : noModel ? "Tandem needs a model to plan your own tasks. Your text stays here while you set one up."
           : "Tandem will show you the steps. It can't carry them out yet.")}
       </p>
       {error && draft?.waiting && (
@@ -80,6 +86,18 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
             {skills.slice(0, 4).map((s) => (
               <Choice key={s.id} icon={<Zap size={16} />} title={s.name} action="Run" onClick={() => begin(s.triggers[0]!)}
                 hint={s.replays.length ? <Faster first={s.firstMs} now={average(s.replays)} /> : "Ready to run"} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {real.length > 0 && (
+        <section>
+          <h2>Ready to use</h2>
+          <ul className="list open">
+            {real.map((s) => (
+              <Choice key={s.goal} icon={<FolderOpen size={16} />} title={s.goal} action="Open"
+                hint="You see the list before anything moves" onClick={() => begin(s.goal)} />
             ))}
           </ul>
         </section>

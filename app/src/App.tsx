@@ -35,7 +35,7 @@ function useBar(openDraft: () => void) {
       receive("to-main", (m) => {
         if (m.type === "hello") report();
         else if (m.type === "start") {
-          if (store.startTask(m.goal, m.mode) && getState().draft) openDraft();
+          if (store.startTask(m.goal, m.mode) && (getState().draft || getState().organize)) openDraft();
         }
         else store[m.type]();
       }),
@@ -46,7 +46,7 @@ function useBar(openDraft: () => void) {
 }
 
 export function App() {
-  const { run, draft } = useStore();
+  const { run, draft, organize } = useStore();
   const [page, setPage] = useState<Page>("home");
   const [opened, setOpened] = useState<string | null>(null);
   const main = useRef<HTMLElement>(null);
@@ -101,7 +101,7 @@ export function App() {
     requestAnimationFrame(() => document.getElementById("goal")?.focus());
   }
 
-  const live = (run && !isOver(run)) || draft?.waiting;
+  const live = (run && !isOver(run)) || draft?.waiting || organize?.step === "moving" || organize?.step === "undoing";
   const item = ([id, label, Icon]: Item) => (
     <button key={id} aria-label={label} title={label} onClick={() => go(id)}
       aria-current={page === id || (id === "settings" && page === "apps") ? "page" : undefined}>
@@ -114,12 +114,12 @@ export function App() {
     <div className="shell">
       <aside>
         <div className="brand"><Mark size={22} /><span>Tandem</span>
-          <small title="Samples are simulated and your own tasks get a plan. Tandem doesn't click or change anything yet.">Preview</small></div>
+          <small title="Only Organize my downloads folder changes files, after you approve the list. Samples are simulated, and your own tasks get a plan.">Preview</small></div>
         <button className="btn new" aria-label="New task" title="New task (Ctrl K)" onClick={newTask}>
           <Plus size={16} aria-hidden="true" /><span>New task</span><kbd>Ctrl K</kbd>
         </button>
         <nav aria-label="Main">
-          {[HOME, ...(live || draft || page === "task" ? [TASK] : []), ...PLACES, SETTINGS].map(item)}
+          {[HOME, ...(live || draft || organize || page === "task" ? [TASK] : []), ...PLACES, SETTINGS].map(item)}
         </nav>
       </aside>
       {/* The key gives each page its own scroll position. */}

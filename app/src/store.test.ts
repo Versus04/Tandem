@@ -3,7 +3,7 @@ import type { OpenApp, PlanAnswer, Preview } from "./bridge";
 import { SAMPLES } from "./samples";
 
 const makePlan = vi.fn<(id: number) => Promise<PlanAnswer>>();
-vi.mock("./bridge", () => ({ makePlan: (id: number) => makePlan(id) }));
+vi.mock("./bridge", () => ({ makePlan: (id: number) => makePlan(id), inApp: false }));
 
 const saved = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => saved.set(k, v) });

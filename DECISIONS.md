@@ -27,6 +27,12 @@
 | 2026-12-22 | Only the person's answer joins the task, never the model's question | Screen text can shape the question, and the planner follows the task |
 | 2026-12-22 | The model sees one window the person picks, as text, never a picture | Least data that can still make a plan |
 | 2026-12-22 | Readable app names are for display only | Blocking and requests keep using the process name, which stays visible on hover |
+| 2026-12-22 | The first real action is moving files inside one folder, in its own crate `crates/executor` | Useful without mouse, keyboard or a model, can be undone, and the planner stays unable to act |
+| 2026-12-22 | The UI approves a plan by number, once, and never sends a path | What was shown is what runs |
+| 2026-12-22 | "Organize my downloads folder" shows its list and waits for a click in every mode, also when a skill has that phrase | The list is the dry run, and an old simulated skill must not pretend to move files |
+| 2026-12-22 | Files are sorted by extension into six folders. Unknown types, empty files and anything unfinished stay | A wrong guess is worse than a file left alone, and browsers keep empty placeholders while downloading |
+| 2026-12-22 | Moves use `MoveFileExW` without flags | `std::fs::rename` replaces the target on Windows. This never replaces and never copies to another drive |
+| 2026-12-22 | Undo checks the files against the journal, and takes the latest run first. Ten runs are kept, an undone one is forgotten | A crash can hide the last move. The journal holds private file names |
 | 2026-12-22 | Own look instead of the Vektor design: Windows system font, neutral greys, one green, compact rows, light and dark | The warm background, clay accent and big prompt box looked like a generated web page, not a Windows app |
 
 ## Open

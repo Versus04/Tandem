@@ -1,0 +1,11 @@
+[package]
+name = "tandem-executor"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "The only code that acts. Moves files inside one folder after a person approved the plan, and undoes it"
+
+[dependencies]
+tandem-platform.workspace = true
+serde.workspace = true
+serde_json.workspace = true
