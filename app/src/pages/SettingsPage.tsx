@@ -44,7 +44,7 @@ export function SettingsPage() {
           <Setting name="Apps you blocked" hint={settings.blocked.length ? "Tandem won't read or use these." : "None yet. Block an app on the Apps page."}>
             <ul className="phrases">
               {settings.blocked.map((b) => (
-                <li key={b}><span title={b}>{appName(b)}</span><button aria-label={`Allow ${b}`} onClick={() => setSettings({ blocked: settings.blocked.filter((x) => x !== b) })}><X size={14} aria-hidden="true" /></button></li>
+                <li key={b}><span title={b}>{appName(b)}</span><button aria-label={`Allow ${appName(b)}`} onClick={() => setSettings({ blocked: settings.blocked.filter((x) => x !== b) })}><X size={14} aria-hidden="true" /></button></li>
               ))}
             </ul>
           </Setting>
