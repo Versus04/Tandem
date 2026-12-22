@@ -372,6 +372,38 @@ fn role(id: UIA_CONTROLTYPE_ID) -> &'static str {
         .unwrap_or("Unknown")
 }
 
+pub(crate) fn keep_frame_active(window: WindowId) {
+    use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+    use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
+    use windows::Win32::UI::WindowsAndMessaging::{DefWindowProcW, WM_NCACTIVATE};
+
+    unsafe extern "system" fn hook(
+        window: HWND,
+        message: u32,
+        wparam: WPARAM,
+        lparam: LPARAM,
+        _id: usize,
+        _data: usize,
+    ) -> LRESULT {
+        // SAFETY: Windows passes valid arguments, and they are handed on unchanged.
+        unsafe {
+            let result = DefSubclassProc(window, message, wparam, lparam);
+            if message == WM_NCACTIVATE && wparam.0 == 0 {
+                // The app has seen the real change. Only the drawing says active.
+                DefWindowProcW(window, WM_NCACTIVATE, WPARAM(1), lparam);
+            }
+            result
+        }
+    }
+
+    let window = HWND(window.0 as _);
+    // SAFETY: `hook` lives as long as the program. Windows drops it with the window.
+    unsafe {
+        let _ = SetWindowSubclass(window, Some(hook), 1, 0);
+        DefWindowProcW(window, WM_NCACTIVATE, WPARAM(1), LPARAM(0));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

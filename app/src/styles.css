@@ -15,6 +15,7 @@
   --info: light-dark(#5a4bb0, #b5a9f5); --info-bg: light-dark(#efedfb, #2d2947);
   --lift: 0 0 0 0.5px light-dark(#00000026, #00000066), 0 1px 1.5px light-dark(#00000026, #00000059);
   --bar-glass: color-mix(in srgb, var(--canvas) 74%, transparent); --blur: blur(20px) saturate(1.6);
+  --link: var(--accent);
   --ui: -apple-system, "Inter Variable", "Segoe UI", system-ui, sans-serif;
   --head: var(--ui);
   --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -54,7 +55,7 @@ aside { padding: 12px 10px 10px; border-right: 1px solid var(--line); display: f
 .brand small { font: 11px/16px var(--ui); color: var(--muted); }
 nav { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 nav button { position: relative; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 8px; border-radius: 6px; transition: background var(--quick); }
-nav button svg { color: var(--accent); }
+nav button svg { color: var(--link); }
 nav button:hover { background: color-mix(in srgb, var(--press) 55%, transparent); }
 nav button[aria-current] { background: var(--press); font-weight: 550; }
 nav button:last-child { margin-top: auto; }
@@ -88,11 +89,11 @@ option { background: var(--canvas); color: var(--ink); }
 .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 18px; white-space: nowrap; flex-shrink: 0; color: var(--muted); }
 .badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .badge.success { color: var(--ok); } .badge.warning { color: var(--warning); } .badge.error { color: var(--error); } .badge.info { color: var(--info); }
-.badge.live { color: var(--accent); } .badge.live::before { display: none; }
+.badge.live { color: var(--link); } .badge.live::before { display: none; }
 .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.35; } }
 .tag { margin-left: 8px; font-size: 12px; line-height: 18px; color: var(--muted); white-space: nowrap; } .tag.warn { color: var(--warning); }
-.link-text { font-size: 12px; line-height: 18px; color: var(--accent); } .link-text:hover { text-decoration: underline; text-underline-offset: 3px; } p .link-text { text-decoration: underline; text-underline-offset: 3px; }
+.link-text { font-size: 12px; line-height: 18px; color: var(--link); } .link-text:hover { text-decoration: underline; text-underline-offset: 3px; } p .link-text { text-decoration: underline; text-underline-offset: 3px; }
 .chevron { flex-shrink: 0; color: var(--muted); transition: transform var(--quick); } [aria-expanded="true"] .chevron { transform: rotate(90deg); }
 
 /* Lists: one frame, rows inside */
@@ -241,17 +242,20 @@ h1[tabindex="-1"] { outline: none; }
 .bar .track { margin: 0 16px 14px; } .bar .confirm { margin: 0 12px 12px; }
 .bar-error { padding: 0 16px 12px; font-size: 12px; }
 
-/* Glass: the desktop shows blurred through the sidebar and the quick bar. The work area stays solid,
-   because text is read there. Without system transparency everything is solid. */
+/* Glass: the desktop shows blurred through the whole window, and lists and fields are frosted panels on it.
+   Questions that need an answer stay solid. Without system transparency everything is solid. */
 @media (prefers-reduced-transparency: reduce) { :root { --bar-glass: var(--canvas); --blur: none; } }
 @media not (prefers-reduced-transparency: reduce) {
+  .glass {
+    --muted: light-dark(#434349, #d0d0d6); --link: light-dark(#064289, #8cc4ff); --card: light-dark(#ffffff80, #ffffff12); --raised: light-dark(#ffffffd9, #ffffff29);
+    --hover: color-mix(in srgb, var(--ink) 6%, transparent); --press: color-mix(in srgb, var(--ink) 12%, transparent); --line: color-mix(in srgb, var(--ink) 11%, transparent);
+    --bar-glass: color-mix(in srgb, var(--canvas) 40%, transparent);
+  }
   .glass body { background: transparent; }
-  .glass aside, .glass .bar { --muted: light-dark(#45454b, #c6c6cc); }
-  .glass aside { background: color-mix(in srgb, var(--frame) 70%, transparent); border-right-color: light-dark(#0000001a, #00000066); }
-  .glass nav button[aria-current] { background: color-mix(in srgb, var(--ink) 11%, transparent); }
-  .glass nav button:not([aria-current]):hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
-  .glass .undo { background: var(--frame); }
-  .glass .bar { border-color: transparent; border-radius: 8px; background: color-mix(in srgb, var(--canvas) 75%, transparent); }
+  .glass main, .glass .undo { background: light-dark(#ffffff70, #1e1e2066); }
+  .glass aside { background: light-dark(#ffffff59, #ffffff08); }
+  .glass .command, .glass .field :is(input, textarea), .glass .title-input, .glass .send pre { background: color-mix(in srgb, var(--canvas) 65%, transparent); }
+  .glass .bar { border-color: transparent; border-radius: 8px; background: color-mix(in srgb, var(--canvas) 30%, transparent); }
 }
 
 @media (max-width: 959px) {

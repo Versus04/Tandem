@@ -75,6 +75,7 @@ fn add_glass(app: &AppHandle) -> tauri::Result<()> {
     }
     for window in app.webview_windows().values() {
         window.set_effects(EffectsBuilder::new().effect(Effect::Acrylic).build())?;
+        tandem_platform::keep_glass(tandem_platform::WindowId(window.hwnd()?.0 as isize));
     }
     if let Some(bar) = app.get_webview_window("bar") {
         // The system rounds the corners only of a window with a shadow.

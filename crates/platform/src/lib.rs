@@ -27,6 +27,16 @@ pub fn has_glass() -> bool {
     false
 }
 
+/// Windows paints glass flat grey in a window that is not in front. This keeps the glass by
+/// always drawing the frame as active. Focus itself does not change.
+/// Call it once, on the thread that made `window`.
+pub fn keep_glass(window: WindowId) {
+    #[cfg(windows)]
+    windows_impl::keep_frame_active(window);
+    #[cfg(not(windows))]
+    let _ = window;
+}
+
 /// Screen rectangle in physical pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Rect {

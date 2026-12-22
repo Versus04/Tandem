@@ -36,7 +36,8 @@
 | 2026-12-22 | Own look instead of the Vektor design: Windows system font, neutral greys, one green, compact rows, light and dark | The warm background, clay accent and big prompt box looked like a generated web page, not a Windows app |
 | 2026-12-22 | macOS-style look: tinted sidebar, grouped lists, blue controls, green only for done. Windows title bar stays. Replaces the Windows look | The owner asked for it. Real window buttons keep snapping and accessibility working |
 | 2026-12-22 | Bundle the Inter font (`@fontsource-variable/inter`, OFL) | Apple does not license San Francisco for Windows apps. Bundled, so nothing is downloaded when the app runs |
-| 2026-12-22 | Glass on the sidebar and quick bar only, using the Windows acrylic material, on Windows 11 22H2 and later | Text is read in the work area, so it stays solid. The older Windows blur makes windows lag while dragged. Adds `windows-version`, which Tauri already used |
+| 2026-12-22 | The whole window is glass, using the Windows acrylic material, on Windows 11 22H2 and later. Lists and fields are frosted panels. Questions that need an answer stay solid | The owner asked for it. The older Windows blur makes windows lag while dragged. Adds `windows-version`, which Tauri already used |
+| 2026-12-22 | The window frame is always drawn as active | Windows paints glass flat grey in windows that are not in front. The title bar no longer dims there |
 
 ## Open
 
