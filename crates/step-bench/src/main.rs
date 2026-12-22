@@ -364,6 +364,15 @@ mod tests {
     }
 
     #[test]
+    fn the_fresh_cases_load_and_share_no_name_with_the_first() {
+        let fresh = load(include_str!("../../../eval/next-steps-fresh.yaml")).unwrap();
+        assert_eq!(fresh.len(), 60);
+        let ids: std::collections::HashSet<_> = fresh.iter().map(|c| &c.id).collect();
+        assert_eq!(ids.len(), fresh.len());
+        assert!(cases().iter().all(|c| !ids.contains(&c.id)));
+    }
+
+    #[test]
     fn judges_action_element_and_text() {
         let c = case("type-file-name");
         assert_eq!(judge(&c, r#"{"action":"type_text","element":1,"text":"Notes.txt"}"#), Verdict::Right);
