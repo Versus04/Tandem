@@ -44,6 +44,7 @@
 | 2026-12-22 | No "New task" button and no logo in the sidebar. Settings sits with the other places | Home is where a task starts (Ctrl K still goes there), and the title bar already says Tandem |
 | 2026-12-22 | The sidebar and the bar with "Move" or "Send" float, titles have no bar behind them, panels and buttons have no borders. Only titles and that bar blur the page under them | Fewer lines, and the desktop blur stays the only large glass effect |
 | 2026-12-22 | "Move" and "Send" stay at the end of the page, not in the title | People should pass what will be moved or sent before they reach the button |
+| 2026-12-22 | Home is one box in the middle and at most three things to press. Lists, step counts and recent tasks are on their own pages | Too much text made the first screen hard to read. A sample still says "Sample" |
 
 ## Open
 

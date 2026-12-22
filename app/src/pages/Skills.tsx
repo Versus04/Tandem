@@ -18,7 +18,7 @@ export function Skills({ go }: { go: (page: Page) => void }) {
         <div className="page">
           <Empty icon={<Zap aria-hidden="true" />} title="No routines yet"
             action={<button className="btn primary" onClick={() => go("home")}>Start a task</button>}>
-            Do a task once and save it. After that it takes one click.
+            Do a task once, save it, then run it in one click.
           </Empty>
         </div>
       </>
@@ -32,7 +32,7 @@ export function Skills({ go }: { go: (page: Page) => void }) {
             <li key={s.id}>
               <button aria-current={s.id === skill.id || undefined} onClick={() => setPicked(s.id)}>
                 <strong>{s.name}</strong>
-                <span className="meta">{s.app}, {runs(s)}</span>
+                <span className="meta">{s.app}</span>
               </button>
             </li>
           ))}
@@ -104,18 +104,21 @@ function Detail({ skill, run, error }: { skill: Skill; run: () => void; error: s
           {taken && <p id="phrase-taken" className="error-text" role="alert">{taken}</p>}
         </section>
 
-        <div className="split">
-          <section>
-            <h2>Steps</h2>
-            <ol className="plain">
-              {skill.steps.map((s, i) => <li key={i}><span>{s.title}{s.risk === "irreversible" && <span className="tag warn">Asks first</span>}</span></li>)}
-            </ol>
-          </section>
-          <section>
-            <h2>Allowed to</h2>
-            <ul className="plain">{skill.permissions.map((p) => <li key={p}>{p}</li>)}</ul>
-          </section>
-        </div>
+        <details className="how">
+          <summary>Steps and permissions</summary>
+          <div className="split">
+            <section>
+              <h2>Steps</h2>
+              <ol className="plain">
+                {skill.steps.map((s, i) => <li key={i}><span>{s.title}{s.risk === "irreversible" && <span className="tag warn">Asks first</span>}</span></li>)}
+              </ol>
+            </section>
+            <section>
+              <h2>Allowed to</h2>
+              <ul className="plain">{skill.permissions.map((p) => <li key={p}>{p}</li>)}</ul>
+            </section>
+          </div>
+        </details>
 
         <div><button className="btn" onClick={() => store.deleteSkill(skill.id)}>Delete routine</button></div>
       </div>

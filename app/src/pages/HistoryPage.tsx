@@ -48,7 +48,7 @@ export function HistoryPage({ go, opened }: { go: (page: Page) => void; opened: 
         <h1 className="grow">History</h1>
         {history.length > 0 && (sure ? (
           <div className="row">
-            <span className="meta">Clear all {history.length}? You can undo this for 10 seconds.</span>
+            <span className="meta">Clear all {history.length}?</span>
             <button className="btn" onClick={() => setSure(false)}>Keep history</button>
             <button className="btn danger" onClick={() => { store.clearHistory(); setSure(false); }}>Clear history</button>
           </div>
@@ -56,10 +56,10 @@ export function HistoryPage({ go, opened }: { go: (page: Page) => void; opened: 
       </header>
       <div className="page">
         {history.length === 0 ? (
-          <Empty icon={<History aria-hidden="true" />} title="No tasks yet">Everything Tandem does is listed here. It stays on this computer.</Empty>
+          <Empty icon={<History aria-hidden="true" />} title="No tasks yet">What Tandem does is listed here, on this computer only.</Empty>
         ) : (
           <div className="history"><table>
-            <thead><tr><th>Task</th><th>When</th><th>Took</th><th>Result</th></tr></thead>
+            <thead><tr><th>Task</th><th>When</th><th>Result</th></tr></thead>
             <tbody>
               {history.map((r) => (
                 <Fragment key={r.id}>
@@ -68,10 +68,9 @@ export function HistoryPage({ go, opened }: { go: (page: Page) => void; opened: 
                   <td><button className="row" aria-expanded={open === r.id} onClick={(e) => { e.stopPropagation(); toggle(r.id); }}>
                     <ChevronRight size={14} className="chevron" aria-hidden="true" /><strong>{r.goal}</strong></button>{r.skillId && <span className="tag">Routine</span>}</td>
                   <td>{ago(r.startedAt)}</td>
-                  <td className="num">{seconds(r.spent)}</td>
                   <td><StatusBadge run={r} /></td>
                 </tr>
-                {open === r.id && <tr><td colSpan={4}><Record run={r} go={go} /></td></tr>}
+                {open === r.id && <tr><td colSpan={3}><Record run={r} go={go} /></td></tr>}
                 </Fragment>
               ))}
             </tbody>

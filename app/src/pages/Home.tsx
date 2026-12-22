@@ -1,16 +1,15 @@
-import type { ReactNode } from "react";
 import type { Page } from "../App";
 import { inApp } from "../bridge";
 import { isOver } from "../engine";
 import { isOrganize } from "../organize";
-import { ago, FasterRail, headline, Mark, ModeSelect, MODES, RunRail, seconds, StatusBadge } from "../parts";
+import { headline, Mark, ModeSelect, RunRail, StatusBadge } from "../parts";
 import { findSample, SAMPLES } from "../samples";
-import { average, matchSkill } from "../skills";
+import { matchSkill } from "../skills";
 import * as store from "../store";
 import { useStore } from "../store";
 
 export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
-  const { run, draft, history, skills: saved, settings, error, typed: goal } = useStore();
+  const { run, draft, skills: saved, settings, error, typed: goal } = useStore();
   // In the app this one is real, and never replayed as a simulated routine.
   const isReal = (task: string) => inApp && isOrganize(task);
   const skills = saved.filter((s) => !isReal(s.triggers[0] ?? ""));
@@ -21,6 +20,13 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
   // A sample that became a routine is not offered twice.
   const samples = SAMPLES.filter((s) => !isReal(s.goal) && !matchSkill(s.goal, skills));
   const real = SAMPLES.filter((s) => isReal(s.goal));
+  /** A few things to press instead of typing: your routines first. The rest is on its own page. */
+  const ideas = [
+    // Routines can only be saved from samples so far, so they are simulated too.
+    ...skills.map((s) => ({ name: s.name, task: s.triggers[0]!, sample: true })),
+    ...real.map((s) => ({ name: s.goal, task: s.goal, sample: false })),
+    ...samples.map((s) => ({ name: s.goal, task: s.goal, sample: true })),
+  ].slice(0, 3);
 
   function begin(task: string, instead = false) {
     if (task.trim() && store.startTask(task, settings.mode, instead)) go("task");
@@ -32,9 +38,8 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
 
   return (
     <div className="page home">
-      <h1>What do you want done?</h1>
+      <h1><Mark size={30} />What do you want done?</h1>
       <form className="command" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-        <Mark size={22} />
         <label className="sr-only" htmlFor="goal">Task</label>
         <textarea id="goal" rows={1} autoFocus value={goal} placeholder="Describe it in your own words"
           aria-describedby="goal-note"
@@ -51,7 +56,7 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
       </form>
       <p id="goal-note" className={error ? "note error-text" : "note"} role="status">
         {error ?? (skill ? "This is one of your routines."
-          : isReal(goal) ? "You see the list before anything moves." : !own ? MODES[settings.mode].hint : noModel ? "Tandem needs a model to plan your own tasks. Your text stays here while you set one up."
+          : isReal(goal) ? "You see the list before anything moves." : !own ? "" : noModel ? "This needs a model. Your text stays here while you set one up."
           : "Tandem will show you the steps. It can't carry them out yet.")}
       </p>
       {error && draft?.waiting && (
@@ -75,85 +80,13 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
         </section>
       )}
 
-      {skills.length > 0 && (
-        <section>
-          <div className="row spread heading">
-            <h2>Routines</h2>
-            {skills.length > 4 && <button className="link-text" onClick={() => go("skills")}>See all {skills.length}</button>}
-          </div>
-          <ul className="list open">
-            {skills.slice(0, 4).map((s) => (
-              <Choice key={s.id} title={s.name} action="Run" onClick={() => begin(s.triggers[0]!)}
-                hint={s.replays.length ? <Faster first={s.firstMs} now={average(s.replays)} /> : "Ready to run"} />
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {real.length > 0 && (
-        <section>
-          <h2>Ready to use</h2>
-          <ul className="list open">
-            {real.map((s) => (
-              <Choice key={s.goal} title={s.goal} action="Open"
-                hint="You see the list before anything moves" onClick={() => begin(s.goal)} />
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {samples.length > 0 && (
-        <section>
-          <div className="heading">
-            <h2>Try a sample</h2>
-            <p className="meta">Simulated, so nothing on your computer changes.</p>
-          </div>
-          <ul className="list open">
-            {samples.map((s) => (
-              <Choice key={s.goal} title={s.goal} hint={`${s.steps.length} steps in ${s.app}`} action="Try" onClick={() => begin(s.goal)} />
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {history.length > 0 && (
-        <section>
-          <div className="row spread heading">
-            <h2>Recent</h2>
-            <button className="link-text" onClick={() => go("history")}>See all</button>
-          </div>
-          <ul className="list open">
-            {history.slice(0, 3).map((r) => (
-              <li key={r.id}><button onClick={() => go("history", r.id)}>
-                <span className="grow">{r.goal}</span><StatusBadge run={r} /><span className="meta when">{ago(r.startedAt)}</span>
-              </button></li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <ul className="ideas" aria-label="Ideas">
+        {ideas.map((i) => (
+          <li key={i.task}><button className="btn" title={i.sample ? "Simulated, so nothing on your computer changes" : undefined} onClick={() => begin(i.task)}>
+            {i.name}{i.sample && <span className="meta">Sample</span>}
+          </button></li>
+        ))}
+      </ul>
     </div>
-  );
-}
-
-function Faster({ first, now }: { first: number; now: number }) {
-  return (
-    <span className="faster num">
-      <FasterRail first={first} now={now} />
-      <span>{seconds(now)} <span className="meta">was {seconds(first)}</span></span>
-    </span>
-  );
-}
-
-function Choice({ title, hint, action, onClick }: {
-  title: string; hint: ReactNode; action: string; onClick: () => void;
-}) {
-  return (
-    <li>
-      <button onClick={onClick}>
-        <span className="grow">{title}</span>
-        <span className="meta">{hint}</span>
-        <span className="go">{action}</span>
-      </button>
-    </li>
   );
 }

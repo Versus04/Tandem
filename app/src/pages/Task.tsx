@@ -121,7 +121,7 @@ function Finished({ run, go }: { run: Run; go: (page: Page) => void }) {
   if (run.state === "stopped")
     return (
       <section className="callout">
-        <div><h2>Try again?</h2><p>Steps that finished stay done. Running again starts from the first step.</p></div>
+        <div><h2>Try again?</h2><p>It starts over. Finished steps stay done.</p></div>
         <button className="btn primary" onClick={() => again()}>Run again</button>
       </section>
     );
@@ -129,7 +129,7 @@ function Finished({ run, go }: { run: Run; go: (page: Page) => void }) {
     const mode = settings.mode === "background" ? "background" : "drive";
     return (
       <section className="callout">
-        <div><h2>Do it for real?</h2><p>{MODES[mode].hint} Tandem still asks before anything that can't be undone.</p></div>
+        <div><h2>Do it for real?</h2><p>Tandem asks before anything that can't be undone.</p></div>
         <button className="btn primary" onClick={() => again(mode)}>{MODES[mode].name}</button>
       </section>
     );
@@ -139,7 +139,7 @@ function Finished({ run, go }: { run: Run; go: (page: Page) => void }) {
       <section className="callout">
         <div>
           <h2>Not done: {skipped.map((s) => s.title).join(", ")}</h2>
-          <p>The other steps finished. Running again starts from the first step.</p>
+          <p>The rest is done. Running again starts over.</p>
         </div>
         <button className="btn primary" onClick={() => again()}>Run again</button>
       </section>
@@ -147,7 +147,7 @@ function Finished({ run, go }: { run: Run; go: (page: Page) => void }) {
   if (skills.some((s) => s.id === `skill-${run.id}`))
     return (
       <section className="callout">
-        <div><h2>Routine saved</h2><p>Run it from Home with one click.</p></div>
+        <div><h2>Routine saved</h2></div>
         <div className="row">
           <button className="btn" onClick={() => go("skills")}>View routines</button>
           <button className="btn primary" onClick={() => store.startTask(run.goal)}>Run it now</button>
@@ -159,7 +159,7 @@ function Finished({ run, go }: { run: Run; go: (page: Page) => void }) {
     <section className="callout">
       <div>
         <h2>Do this often?</h2>
-        <p>Save it as a routine. Next time it takes one click and runs faster.</p>
+        <p>Next time it takes one click.</p>
       </div>
       <button className="btn primary" onClick={() => store.saveSkill(run)}>Save as routine</button>
     </section>

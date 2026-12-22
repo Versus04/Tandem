@@ -61,7 +61,7 @@ export function Apps({ back }: { back: () => void }) {
         <button className="btn refresh" onClick={() => busy || refresh()} disabled={!inApp} aria-disabled={busy || undefined}><RefreshCw size={14} aria-hidden="true" />Refresh</button>
       </header>
       <div className="page">
-        <p className="lead">Choose what Tandem may work in, and see exactly what it reads. Nothing you look at here leaves this computer.</p>
+        <p className="lead">See what Tandem reads, and block what it shouldn't. Nothing here leaves this computer.</p>
         {!inApp && <Empty title="Open the desktop app to see your windows">This page needs the Tandem app. A browser can't list other windows.</Empty>}
         {failed && <p className="error-text" role="alert">Tandem couldn't list your windows. Choose Refresh to try again. ({failed})</p>}
         {apps?.length === 0 && <Empty title="No open windows found">Open an app, then choose Refresh.</Empty>}
@@ -89,7 +89,7 @@ export function Apps({ back }: { back: () => void }) {
               })}
             </ul>
             <section>
-              {!picked ? <Empty title="Pick a window">Tandem reads names and text from an app, like a screen reader does. It never reads password fields.</Empty>
+              {!picked ? <Empty title="Pick a window">Tandem reads names and text, never password fields.</Empty>
                 : closed ? <Empty title="That window is closed">“{picked.title}” is no longer open. Pick another window.</Empty>
                 : reading.problem ? <p className="error-text" role="alert">{reading.problem}</p>
                 : !rows ? <p className="meta">Reading {picked.title}</p>
