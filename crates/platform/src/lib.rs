@@ -1,11 +1,18 @@
 //! Everything that touches the operating system goes through [`Platform`].
 //! A macOS port is a second implementation of this trait.
 //!
-//! Phase 0 is read only on purpose: there is no input here. In phase 1, input is added
-//! behind the executor that the safety gate wraps.
+//! There is no mouse or keyboard input here. The only part that changes the computer is
+//! [`Files`], and only `tandem_executor::run` may call its changing methods.
 
 use serde::{Deserialize, Serialize};
 
+mod files;
+pub use files::{Facts, Files, Kind};
+
+#[cfg(windows)]
+mod windows_files;
+#[cfg(windows)]
+pub use windows_files::WindowsFiles;
 #[cfg(windows)]
 mod windows_impl;
 #[cfg(windows)]

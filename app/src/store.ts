@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
 import * as engine from "./engine";
 import type { Mode, Run } from "./engine";
-import { makePlan, type OpenApp, type Preview } from "./bridge";
+import { inApp, makePlan, showMain, type OpenApp, type Preview } from "./bridge";
+import { isOrganize, organizer, type Organize } from "./organize";
 import { findSample } from "./samples";
 import { matchSkill, planFromSkill, skillFrom, type Skill } from "./skills";
 import { offerUndo, putBack } from "./undo";
@@ -36,6 +37,8 @@ export interface Sent { preview: Preview; app: OpenApp | null; model: string }
 export interface State {
   run: Run | null;
   draft: Draft | null;
+  /** Sorting the Downloads folder. This one is real, not a sample. */
+  organize: Organize | null;
   /** The text on Home. Kept in memory only. */
   typed: string;
   history: Run[];
@@ -49,6 +52,7 @@ const HISTORY_LIMIT = 200;
 const empty: State = {
   run: null,
   draft: null,
+  organize: null,
   typed: "",
   history: [],
   skills: [],
@@ -80,6 +84,8 @@ function set(change: Partial<State>) {
 export const getState = () => state;
 export const subscribe = (l: () => void) => (listeners.add(l), () => void listeners.delete(l));
 export const useStore = () => useSyncExternalStore(subscribe, getState);
+
+export const organizing = organizer(() => state.organize, (organize) => set({ organize }));
 
 let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -118,6 +124,17 @@ export function startTask(goal: string, mode: Mode = state.settings.mode, instea
     set({ error: "Tandem is still making a plan. Open it, or stop waiting, before you start another task." });
     return false;
   }
+  if (state.organize?.step === "moving" || state.organize?.step === "undoing") {
+    set({ error: "Tandem is still moving files. Wait a moment before you start another task." });
+    return false;
+  }
+  if (isOrganize(goal) && inApp) {
+    set({ draft: null, typed: isTyped(goal) ? "" : state.typed, error: null });
+    // The quick bar can't show the list.
+    showMain();
+    void organizing.read();
+    return true;
+  }
   const skill = matchSkill(goal, state.skills);
   const plan = skill ? planFromSkill(skill) : findSample(goal);
   if (!plan) {
@@ -127,11 +144,11 @@ export function startTask(goal: string, mode: Mode = state.settings.mode, instea
     }
     const open = state.draft;
     const same = open && !open.waiting && open.goal.trim() === goal.trim();
-    set({ draft: same ? open : { goal: goal.trim(), app: null, waiting: false }, error: null });
+    set({ draft: same ? open : { goal: goal.trim(), app: null, waiting: false }, organize: null, error: null });
     return true;
   }
   const allowed = isCloud(state.settings.planner.address) ? plan : engine.keepLocal(plan);
-  set({ run: engine.start(allowed, mode, Date.now()), draft: null, typed: isTyped(goal) ? "" : state.typed, error: null });
+  set({ run: engine.start(allowed, mode, Date.now()), draft: null, organize: null, typed: isTyped(goal) ? "" : state.typed, error: null });
   clearInterval(timer);
   let last = performance.now();
   timer = setInterval(() => {

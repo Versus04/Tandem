@@ -6,12 +6,14 @@ import { ConfirmCard, Empty, HANDLERS, headline, Legend, MODES, seconds, StatusB
 import { average, canSave } from "../skills";
 import * as store from "../store";
 import { useStore } from "../store";
+import { Organize } from "./Organize";
 import { PlanDraft } from "./PlanDraft";
 import { PlanResult } from "./PlanResult";
 
 export function Task({ go }: { go: (page: Page) => void }) {
-  const { run, draft } = useStore();
+  const { run, draft, organize } = useStore();
   if (draft) return <PlanDraft close={() => go("home")} />;
+  if (organize) return <Organize now={organize} close={() => go("home")} />;
   if (run?.plannedBy) return <PlanResult run={run} />;
   if (!run)
     return (

@@ -23,6 +23,7 @@ Stack: Tauri 2, Rust core, React + TypeScript UI, SQLite. Models only via OpenAI
 - Look: the Vektor design system (`../vektor/design`). Tokens are at the top of `app/src/styles.css`.
 - `engine.ts` is the run state machine, pure and tested. Irreversible steps wait for a yes in Drive and Background,
   also when a skill replays them. No answer means skip.
+- `organize.ts` and `pages/Organize.tsx` sort the real Downloads folder in the desktop app. In a browser it stays a sample.
 - `samples.ts` holds simulated tasks. Remove it, and the "Preview" note in `App.tsx`, once the planner exists.
 - `bridge.ts` is the only frontend file that talks to Tauri. The main window owns the run, the quick bar only asks.
 
@@ -33,6 +34,12 @@ Stack: Tauri 2, Rust core, React + TypeScript UI, SQLite. Models only via OpenAI
 - `app/src-tauri/src/planning.rs` keeps the previewed request and sends exactly that. Never build a second one to send.
 - Keys live in Windows Credential Manager, one per service origin, and never go back to the UI.
 - Send no `temperature` or `response_format`: OpenAI-compatible services disagree on them.
+
+## Executor (`crates/executor`)
+
+- `run` is the only caller of the changing methods of `Files`. An `Action` is a number in an `Approved` plan, never a path.
+- Never delete or replace a file of the person. The journal is written before each move and holds private names, so it stays local.
+- Tests use fresh temp folders. To try the app, use a debug build with `TANDEM_DOWNLOADS` set to a test folder, never the real one.
 
 ## Commands
 

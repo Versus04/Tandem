@@ -24,6 +24,25 @@ export const previewPlan = (goal: string, window: number | null, address: string
   invoke<Preview>("preview_plan", { goal, window, address, model });
 export const makePlan = (id: number) => invoke<PlanAnswer>("make_plan", { id });
 
+/** What would happen to the Downloads folder. `moveDownloads` does exactly this, once. */
+export interface Sorting {
+  id: number;
+  path: string;
+  groups: { folder: string; new: boolean; files: { name: string; renamed: string | null }[] }[];
+  left: { name: string; reason: string }[];
+  last: CanUndo | null;
+}
+/** A run with files that can still go back. */
+export interface CanUndo { id: number; files: number }
+/** `failed` is false when Tandem chose to leave the file alone. */
+export interface Problem { name: string; failed: boolean; reason: string }
+export interface Moved { moved: number; problems: Problem[]; undo: number | null }
+export interface Undone { back: number; problems: Problem[]; again: CanUndo | null }
+
+export const readDownloads = () => invoke<Sorting>("read_downloads");
+export const moveDownloads = (id: number) => invoke<Moved>("move_downloads", { id });
+export const undoDownloads = (id: number) => invoke<Undone>("undo_downloads", { id });
+
 /** Keys that open the quick bar, or null when other apps own them all. */
 export const barShortcut = () => (inApp ? invoke<string | null>("bar_shortcut") : Promise.resolve(null));
 const call = (name: string, args?: Record<string, unknown>) => {

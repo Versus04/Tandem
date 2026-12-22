@@ -11,6 +11,7 @@ publish = false
 [workspace.dependencies]
 tandem-platform = { path = "crates/platform" }
 tandem-planner = { path = "crates/planner" }
+tandem-executor = { path = "crates/executor" }
 anyhow = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
