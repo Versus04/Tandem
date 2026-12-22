@@ -43,6 +43,9 @@ enum Cmd {
         /// Screenshots leave this computer when the endpoint is not local. Say yes to that here.
         #[arg(long)]
         allow_upload: bool,
+        /// Ask a thinking model to answer straight away
+        #[arg(long)]
+        no_think: bool,
     },
 }
 
@@ -70,6 +73,7 @@ fn main() -> anyhow::Result<()> {
             model,
             key_env,
             allow_upload,
+            no_think,
         } => {
             ensure!(
                 allow_upload || is_local(&endpoint),
@@ -78,7 +82,7 @@ fn main() -> anyhow::Result<()> {
             let key = key_env
                 .map(|name| std::env::var(&name).with_context(|| format!("{name} is not set")))
                 .transpose()?;
-            run(&args.data, &endpoint, &model, key.as_deref())
+            run(&args.data, &endpoint, &model, key.as_deref(), no_think)
         }
     }
 }
@@ -186,7 +190,13 @@ fn pick_targets(tree: &Element, bounds: Rect, count: usize) -> Vec<&Element> {
     (0..n).map(|i| unique[i * unique.len() / n]).collect()
 }
 
-fn run(data: &Path, endpoint: &str, model: &str, key: Option<&str>) -> anyhow::Result<()> {
+fn run(
+    data: &Path,
+    endpoint: &str,
+    model: &str,
+    key: Option<&str>,
+    no_think: bool,
+) -> anyhow::Result<()> {
     let samples = load(data)?;
     ensure!(
         !samples.is_empty(),
@@ -202,7 +212,10 @@ fn run(data: &Path, endpoint: &str, model: &str, key: Option<&str>) -> anyhow::R
     let mut times = Vec::new();
     for (i, sample) in samples.iter().enumerate() {
         let image = std::fs::read(data.join(&sample.image))?;
-        let body = request(model, sample, &image);
+        let mut body = request(model, sample, &image);
+        if no_think {
+            body["reasoning_effort"] = json!("none");
+        }
         let mut call = agent.post(format!(
             "{}/chat/completions",
             endpoint.trim_end_matches('/')
@@ -233,7 +246,8 @@ fn run(data: &Path, endpoint: &str, model: &str, key: Option<&str>) -> anyhow::R
                 "unreadable"
             }
         };
-        println!("{:>3} {verdict:<10} {:>6.2} s", i + 1, times[i]);
+        let said = if verdict == "unreadable" { text.trim() } else { "" };
+        println!("{:>3} {verdict:<10} {:>6.2} s  {said:.120}", i + 1, times[i]);
     }
     let first = times[0];
     times.sort_by(f64::total_cmp);
@@ -269,7 +283,12 @@ fn parse_point(text: &str) -> Option<(f64, f64)> {
     text.rmatch_indices('{').find_map(|(start, _)| {
         let end = start + text[start..].find('}')?;
         let v: Value = serde_json::from_str(&text[start..=end]).ok()?;
-        let point = (v["x"].as_f64()?, v["y"].as_f64()?);
+        // Qwen models like to answer with a box. Its centre is where a click would land.
+        let side = |i: usize| v["bbox_2d"][i].as_f64();
+        let point = match (side(0), side(1), side(2), side(3)) {
+            (Some(x1), Some(y1), Some(x2), Some(y2)) => ((x1 + x2) / 2.0, (y1 + y2) / 2.0),
+            _ => (v["x"].as_f64()?, v["y"].as_f64()?),
+        };
         let valid = |n: f64| (0.0..=1000.0).contains(&n);
         (valid(point.0) && valid(point.1)).then_some(point)
     })
@@ -288,6 +307,7 @@ mod tests {
         );
         assert_eq!(parse_point(r#"{"x": 1500, "y": 2}"#), None);
         assert_eq!(parse_point("no idea"), None);
+        assert_eq!(parse_point(r#"[{"bbox_2d": [10, 20, 30, 40], "label": "Save"}]"#), Some((20.0, 30.0)));
     }
 
     #[test]

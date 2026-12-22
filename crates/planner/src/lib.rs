@@ -7,6 +7,6 @@ mod check;
 mod client;
 mod prompt;
 
-pub use check::{Action, Plan, PlannedStep, Risk, check};
+pub use check::{Action, Plan, PlannedStep, Risk, check, has_card_number, is_secret_field};
 pub use client::{Endpoint, PlannerError, list_models, plan};
 pub use prompt::{Prompt, ScreenItem, build, screen_items};
