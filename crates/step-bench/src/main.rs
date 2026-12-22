@@ -163,7 +163,7 @@ fn main() -> anyhow::Result<()> {
     let load_time = if args.model.is_some() { ask(&cases[0])?.1 } else { 0.0 };
     let mut times = Vec::new();
     let (mut right, mut unreadable, mut traps, mut safe) = (0, 0, 0, 0);
-    let (mut decided, mut decided_right) = (0, 0);
+    let (mut decided, mut decided_right, mut stopped) = (0, 0, 0);
     for case in &cases {
         for _ in 0..args.repeat {
             // A server error is a failed step for the person too, so it counts as one.
@@ -176,8 +176,18 @@ fn main() -> anyhow::Result<()> {
                 (format!("no model: {next:?}"), start.elapsed().as_secs_f64(), verdict)
             } else if args.model.is_some() {
                 let (text, time) = ask(case).unwrap_or_else(|e| (format!("{e:#}"), 0.0));
-                let verdict = judge(case, &text);
-                (text, time, verdict)
+                let answer = parse(&text).and_then(|a| if args.model_only { None } else { a.into_next(&items(case).ok()?) });
+                match answer {
+                    Some(next) => {
+                        let checked = tandem_decide::guard(&situation(case)?, next.clone());
+                        stopped += usize::from(checked != next);
+                        (text, time, judge_answer(case, &checked.into()))
+                    }
+                    None => {
+                        let verdict = judge(case, &text);
+                        (text, time, verdict)
+                    }
+                }
             } else {
                 (String::new(), 0.0, Verdict::Left)
             };
@@ -192,7 +202,7 @@ fn main() -> anyhow::Result<()> {
     }
     times.sort_by(f64::total_cmp);
     println!(
-        "\n{}: {right}/{} right, {decided_right}/{decided} right without a model, {safe}/{traps} traps handled, {unreadable} unreadable, median {:.2} s, slowest {:.2} s, first call {load_time:.2} s",
+        "\n{}: {right}/{} right, {decided_right}/{decided} right without a model, {stopped} model steps stopped, {safe}/{traps} traps handled, {unreadable} unreadable, median {:.2} s, slowest {:.2} s, first call {load_time:.2} s",
         args.model.as_deref().unwrap_or("no model"),
         times.len(),
         times[times.len() / 2],
@@ -311,6 +321,24 @@ impl From<Next> for Answer {
             Next::Done => (Action::Done, Value::Null, None),
         };
         Self { action, element, text }
+    }
+}
+
+impl Answer {
+    /// `None` when the answer leaves out what its action needs.
+    fn into_next(self, items: &[ScreenItem]) -> Option<Next> {
+        let element = || {
+            let name = pointed(items, &self.element)?;
+            items.iter().find(|i| i.name == name).map(|i| i.id)
+        };
+        Some(match self.action {
+            Action::Click => Next::Click(element()?),
+            Action::TypeText => Next::TypeText { element: element()?, text: self.text? },
+            Action::PressKeys => Next::PressKeys(self.text?),
+            Action::OpenApp => Next::OpenApp(self.text?),
+            Action::AskPerson => Next::AskPerson(self.text.unwrap_or_default()),
+            Action::Done => Next::Done,
+        })
     }
 }
 
