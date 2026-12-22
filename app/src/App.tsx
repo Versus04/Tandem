@@ -1,5 +1,5 @@
 import { AppWindow, History, House, Play, Plus, Settings2, Sparkles } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getState, subscribe, useStore } from "./store";
 import * as store from "./store";
 import { receive, send, showMain } from "./bridge";
@@ -23,8 +23,9 @@ const NAV: [Page, string, typeof House][] = [
   ["settings", "Settings", Settings2],
 ];
 
-/** The quick bar asks, this window acts and reports back. */
-function useBar() {
+/** The quick bar asks, this window acts and reports back. It is too small to review a
+ * request, so a draft opens here. */
+function useBar(openDraft: () => void) {
   useEffect(() => {
     const report = () => {
       const { run, settings, error } = getState();
@@ -34,7 +35,9 @@ function useBar() {
       subscribe(report),
       receive("to-main", (m) => {
         if (m.type === "hello") report();
-        else if (m.type === "start") store.startTask(m.goal, m.mode);
+        else if (m.type === "start") {
+          if (store.startTask(m.goal, m.mode) && getState().draft) openDraft();
+        }
         else store[m.type]();
       }),
     ];
@@ -47,7 +50,13 @@ export function App() {
   const { run, skills, draft } = useStore();
   const [page, setPage] = useState<Page>("home");
   const [opened, setOpened] = useState<string | null>(null);
-  useBar();
+  const main = useRef<HTMLElement>(null);
+  useBar(openDraft);
+
+  function openDraft() {
+    setPage("task");
+    if (!document.hasFocus()) showMain();
+  }
 
   function go(next: Page, runId: string | null = null) {
     setOpened(runId);
@@ -75,13 +84,18 @@ export function App() {
     if (document.hidden) showMain();
   }, [asking]);
 
-  // The quick bar is too small to review a request, so that happens here.
   const drafting = draft !== null;
   useEffect(() => {
-    if (!drafting) return;
-    setPage("task");
-    if (!document.hasFocus()) showMain();
+    if (drafting) openDraft();
   }, [drafting]);
+
+  // When the focused control is gone, carry on from the heading of what replaced it.
+  useEffect(() => {
+    const heading = main.current?.querySelector("h1");
+    if (!heading || document.activeElement !== document.body) return;
+    heading.tabIndex = -1;
+    heading.focus();
+  }, [page, drafting, draft?.waiting]);
 
   function newTask() {
     setPage("home");
@@ -112,7 +126,7 @@ export function App() {
         </p>
       </aside>
       {/* The key gives each page its own scroll position. */}
-      <main key={page}>
+      <main key={page} ref={main}>
         {page === "home" && <Home go={go} />}
         {page === "task" && <Task go={go} />}
         {page === "history" && <HistoryPage go={go} opened={opened} />}

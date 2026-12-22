@@ -17,6 +17,8 @@
 | 2026-12-22 | Sample tasks show no cloud steps unless the model address is https | Plain http is only accepted for this computer, and Settings promises that what the model sees stays here |
 | 2026-12-22 | Planner works in dry run only, with any OpenAI-compatible service | Useful before a VM exists, and no lock-in to one model |
 | 2026-12-22 | The exact request is shown before every send, not only the first | Each window holds different private text |
+| 2026-12-22 | While a plan is awaited, a new task is refused until the person chooses to stop waiting | Dropping either task silently hides what happened to it |
+| 2026-12-22 | Only the person's answer joins the task, never the model's question | Screen text can shape the question, and the planner follows the task |
 | 2026-12-22 | The model sees one window the person picks, as text, never a picture | Least data that can still make a plan |
 
 ## Open

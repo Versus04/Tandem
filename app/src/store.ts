@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import * as engine from "./engine";
 import type { Mode, Run } from "./engine";
-import { makePlan, type Preview } from "./bridge";
+import { makePlan, type OpenApp, type Preview } from "./bridge";
 import { findSample } from "./samples";
 import { matchSkill, planFromSkill, skillFrom, type Skill } from "./skills";
 
@@ -16,14 +16,25 @@ export interface Settings {
 /** A task the person is about to send to a model. */
 export interface Draft {
   goal: string;
+  /** The window the model may see. */
+  app: OpenApp | null;
   waiting: boolean;
+  /** The last request that went out. It never changes, so the page can show what was really sent. */
+  sent?: Sent;
+  /** The person stopped waiting for the answer to `sent`. */
+  stopped?: boolean;
   question?: string;
+  answer?: string;
   error?: string;
 }
+
+export interface Sent { preview: Preview; app: OpenApp | null; model: string }
 
 export interface State {
   run: Run | null;
   draft: Draft | null;
+  /** The text on Home. Kept in memory only. */
+  typed: string;
   history: Run[];
   skills: Skill[];
   settings: Settings;
@@ -35,6 +46,7 @@ const HISTORY_LIMIT = 200;
 const empty: State = {
   run: null,
   draft: null,
+  typed: "",
   history: [],
   skills: [],
   settings: { mode: "drive", planner: { address: "", model: "" }, blocked: [] },
@@ -89,10 +101,18 @@ function update(change: (run: Run) => Run) {
 /** The planner accepts plain http only on this computer (crates/planner/src/client.rs). */
 const isCloud = (address: string) => address.startsWith("https://");
 
-/** Returns false, with an error for the person, when the task cannot start. */
-export function startTask(goal: string, mode: Mode = state.settings.mode): boolean {
+/** Home may hold the text of this task or of another one. Only the first follows the task. */
+const isTyped = (goal: string) => state.typed.trim() === goal.trim();
+
+/** Returns false, with an error for the person, when the task cannot start.
+ * `instead` gives up on a plan that is still being made. */
+export function startTask(goal: string, mode: Mode = state.settings.mode, instead = false): boolean {
   if (state.run && !engine.isOver(state.run)) {
     set({ error: "A task is already running. Stop it before you start another." });
+    return false;
+  }
+  if (state.draft?.waiting && !instead) {
+    set({ error: "Tandem is still making a plan. Open it, or stop waiting, before you start another task." });
     return false;
   }
   const skill = matchSkill(goal, state.skills);
@@ -102,11 +122,13 @@ export function startTask(goal: string, mode: Mode = state.settings.mode): boole
       set({ error: "Tandem needs a model to plan this. Set one up in Settings." });
       return false;
     }
-    if (!state.draft?.waiting) set({ draft: { goal: goal.trim(), waiting: false }, error: null });
+    const open = state.draft;
+    const same = open && !open.waiting && open.goal.trim() === goal.trim();
+    set({ draft: same ? open : { goal: goal.trim(), app: null, waiting: false }, error: null });
     return true;
   }
   const allowed = isCloud(state.settings.planner.address) ? plan : engine.keepLocal(plan);
-  set({ run: engine.start(allowed, mode, Date.now()), draft: null, error: null });
+  set({ run: engine.start(allowed, mode, Date.now()), draft: null, typed: isTyped(goal) ? "" : state.typed, error: null });
   clearInterval(timer);
   let last = performance.now();
   timer = setInterval(() => {
@@ -124,28 +146,68 @@ export function runAgain(run: Run, mode: Mode = run.mode): boolean {
   return startTask(skill?.triggers[0] ?? run.goal, mode);
 }
 
-export const setDraftGoal = (goal: string) => state.draft && set({ draft: { ...state.draft, goal } });
-export const dropDraft = () => set({ draft: null });
+/** A request that went out stays as it was, so nothing changes while waiting. */
+function changeDraft(change: Partial<Draft>) {
+  if (state.draft && !state.draft.waiting) set({ draft: { ...state.draft, ...change } });
+}
+
+export const setTyped = (typed: string) => set({ typed, error: null });
+export function setDraftGoal(goal: string) {
+  if (!state.draft || state.draft.waiting) return;
+  const typed = isTyped(state.draft.goal) ? goal : state.typed;
+  changeDraft({ goal });
+  set({ typed });
+}
+export const setDraftApp = (app: OpenApp | null) => changeDraft({ app });
+export const setAnswer = (answer: string) => changeDraft({ answer });
+
+/** Adds the person's answer to the task. Sends nothing. The model's question stays out:
+ * screen text can shape it, and the planner takes orders from the task. */
+export function addAnswer() {
+  const { goal, question, answer } = state.draft ?? {};
+  if (!goal || !question || !answer?.trim()) return;
+  setDraftGoal(`${goal.trim()}\n\nMore detail: ${answer.trim()}`);
+  changeDraft({ question: undefined, answer: undefined });
+}
+
+/** Drops the draft. Its text goes back to Home, unless Home holds another task. */
+export function cancelDraft() {
+  if (state.draft) set({ draft: null, typed: state.typed.trim() ? state.typed : state.draft.goal });
+}
+
+/** The request is already out, so this only ignores its answer. */
+export function stopWaiting() {
+  if (state.draft?.waiting) set({ draft: { ...state.draft, waiting: false, stopped: true }, error: null });
+}
 
 /** Sends the request the person has just seen, and keeps the answer as a dry run. */
-export async function sendDraft(preview: Preview, app: string) {
+export async function sendDraft(preview: Preview, app: OpenApp | null) {
   if (!state.draft || state.draft.waiting) return;
+  const { goal } = state.draft;
   const { model } = state.settings.planner;
-  const draft: Draft = { goal: state.draft.goal, waiting: true };
-  set({ draft });
+  const sent: Sent = { preview, app, model };
+  set({ draft: { goal, app, waiting: true, sent } });
   const startedAt = Date.now();
-  // A draft that was dropped or replaced while waiting no longer wants this answer.
-  const finish = (change: Partial<State>) => state.draft === draft && set(change);
+  // Someone who stopped waiting, or moved on to another task, no longer wants this answer.
+  const wanted = () => state.draft?.waiting && state.draft.sent === sent;
+  const back = (change: Partial<Draft>) =>
+    wanted() && set({ draft: { ...state.draft!, waiting: false, ...change }, error: null });
   try {
     const answer = await makePlan(preview.id);
     if ("question" in answer) {
-      finish({ draft: { ...draft, waiting: false, question: answer.question } });
+      back({ question: answer.question });
       return;
     }
-    const run = engine.planned(draft.goal, app, model, preview.local, answer.steps, startedAt, Date.now() - startedAt);
-    finish({ draft: null, run, history: [run, ...state.history].slice(0, HISTORY_LIMIT) });
+    if (!wanted()) return;
+    const run = engine.planned(
+      goal, app?.process ?? "No window", model, preview.local, answer.steps, startedAt, Date.now() - startedAt,
+    );
+    set({
+      draft: null, run, error: null, typed: isTyped(goal) ? "" : state.typed,
+      history: [run, ...state.history].slice(0, HISTORY_LIMIT),
+    });
   } catch (e) {
-    finish({ draft: { ...draft, waiting: false, error: String(e) } });
+    back({ error: String(e) });
   }
 }
 
@@ -156,7 +218,13 @@ export const confirm = () => update(engine.confirm);
 export const deny = () => update(engine.deny);
 export const stepDone = () => update(engine.stepDone);
 
-export const setSettings = (change: Partial<Settings>) => set({ settings: { ...state.settings, ...change } });
+export function setSettings(change: Partial<Settings>) {
+  const settings = { ...state.settings, ...change };
+  const { draft } = state;
+  // A window chosen earlier must not be read once its app is blocked.
+  const blocked = draft?.app && settings.blocked.includes(draft.app.process.toLowerCase());
+  set({ settings, draft: blocked ? { ...draft, app: null } : draft });
+}
 export const saveSkill = (run: Run) => set({ skills: [skillFrom(run), ...state.skills] });
 export const changeSkill = (id: string, change: Partial<Skill>) =>
   set({ skills: state.skills.map((s) => (s.id === id ? { ...s, ...change } : s)) });

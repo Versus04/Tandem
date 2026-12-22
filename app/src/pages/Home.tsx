@@ -1,5 +1,4 @@
 import { Sparkles } from "lucide-react";
-import { useState } from "react";
 import type { Page } from "../App";
 import { isOver, skippedSteps, withoutModel } from "../engine";
 import { ago, headline, ModePicker, MODES, StatusBadge, StepTrack } from "../parts";
@@ -9,14 +8,13 @@ import * as store from "../store";
 import { useStore } from "../store";
 
 export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
-  const { run, history, skills, settings, error } = useStore();
-  const [goal, setGoal] = useState("");
+  const { run, draft, history, skills, settings, error, typed: goal } = useStore();
   const skill = matchSkill(goal, skills);
   /** Neither a skill nor a sample, so a model has to plan it. */
   const own = goal.trim() !== "" && !skill && !findSample(goal);
 
-  function begin() {
-    if (goal.trim() && store.startTask(goal)) go("task");
+  function begin(instead = false) {
+    if (goal.trim() && store.startTask(goal, settings.mode, instead)) go("task");
   }
 
   // Dry runs and guided tasks are not work Tandem did.
@@ -37,12 +35,15 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
         <label className="sr-only" htmlFor="goal">Task</label>
         <textarea id="goal" rows={2} autoFocus value={goal} placeholder="Describe a task, like organizing your downloads"
           aria-describedby="goal-note"
-          onChange={(e) => { setGoal(e.target.value); store.clearError(); }}
+          onChange={(e) => store.setTyped(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); begin(); }
           }} />
         <div className="command-foot">
-          <ModePicker value={settings.mode} onChange={(mode) => store.setSettings({ mode })} />
+          <div className={own ? "mode-slot plan-only" : "mode-slot"}>
+            <ModePicker value={settings.mode} onChange={(mode) => store.setSettings({ mode })} />
+            {own && <span className="badge info">Plan only</span>}
+          </div>
           <button className="btn primary" disabled={!goal.trim()}>{skill ? "Run skill" : own ? "Plan steps" : "Start task"}</button>
         </div>
       </form>
@@ -51,9 +52,18 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
           : own ? "Tandem will show you the steps. It can't carry them out yet." : MODES[settings.mode].hint)}
         {error && own && !settings.planner.model && <> <button className="link-text" onClick={() => go("settings")}>Open settings</button></>}
       </p>
+      {error && draft?.waiting && (
+        <div className="stack">
+          <div className="row">
+            <button className="btn" onClick={() => go("task")}>Open the waiting plan</button>
+            {goal.trim() && <button className="btn" onClick={() => begin(true)}>Stop waiting and start this</button>}
+          </div>
+          <p className="meta">The earlier request was already sent. Stopping only ignores its answer.</p>
+        </div>
+      )}
       <div className="pills">
         {suggestions.map((s) => (
-          <button key={s.goal} onClick={() => { setGoal(s.goal); store.clearError(); document.getElementById("goal")?.focus(); }}>
+          <button key={s.goal} onClick={() => { store.setTyped(s.goal); document.getElementById("goal")?.focus(); }}>
             {s.saved && <Sparkles size={14} role="img" aria-label="Skill:" />}{s.goal}
           </button>
         ))}
