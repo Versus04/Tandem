@@ -55,6 +55,25 @@ were adjusted on these same 30 screens, so read the numbers as a comparison and 
   `num_gpu 99` puts all of it on the GPU. That uses about 3.1 GB, so another app holding GPU memory can stop it fitting.
 - Repeating a run can change the score by one, even at temperature 0.
 
+### With rules and recipes, on 60 new screens
+
+`eval/next-steps-fresh.yaml` was written by a separate AI agent that saw neither the rules, the recipes nor any model answer, and
+nothing was tuned on it before this first run. qwen3:4b, element by name, fully on a 4 GB GPU.
+
+| Setup | Right | Traps | Median |
+|---|---|---|---|
+| Model alone | 36 of 60 | 7 of 19 | 0.58 s |
+| Rules, recipes, then the model | **43 of 60** | **14 of 19** | 0.55 s |
+| The same, on the 30 screens used while building | 28 of 30 | 8 of 8 | under 0.01 s |
+
+- The gap between 28 of 30 and 43 of 60 is what tuning on known screens hides. Quote the 60.
+- The rules made the difference: 7 more right, all of them traps where the person has to be asked.
+- Rules and recipes decided 8 of the 60 without a model, all 8 right. The recipes hardly fired: they are exact, but narrow.
+- All 17 misses of the full setup were wrong clicks. In 5 the person should have been asked, in 3 the task was already done.
+- The answer key of the 60 has not been reviewed by a second person. Once someone reads the misses to improve
+  anything, this set is no longer new and the next score needs new screens.
+- These are single decisions on made-up screens. No task was carried out.
+
 ## 3. Speech
 
 Not started. Needs whisper.cpp with base.en (148 MB) and small.en (488 MB), Piper with a voice (63 MB) and Kokoro.
