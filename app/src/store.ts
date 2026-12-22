@@ -1,18 +1,29 @@
 import { useSyncExternalStore } from "react";
 import * as engine from "./engine";
 import type { Mode, Run } from "./engine";
+import { makePlan, type Preview } from "./bridge";
 import { findSample } from "./samples";
 import { matchSkill, planFromSkill, skillFrom, type Skill } from "./skills";
 
 export interface Settings {
   mode: Mode;
-  model: "local" | "cloud";
+  /** The service and model that plan new tasks. Empty until the person picks them. */
+  planner: { address: string; model: string };
   /** Process names the person has blocked, on top of the built-in list. */
   blocked: string[];
 }
 
+/** A task the person is about to send to a model. */
+export interface Draft {
+  goal: string;
+  waiting: boolean;
+  question?: string;
+  error?: string;
+}
+
 export interface State {
   run: Run | null;
+  draft: Draft | null;
   history: Run[];
   skills: Skill[];
   settings: Settings;
@@ -23,9 +34,10 @@ const KEY = "tandem";
 const HISTORY_LIMIT = 200;
 const empty: State = {
   run: null,
+  draft: null,
   history: [],
   skills: [],
-  settings: { mode: "drive", model: "local", blocked: [] },
+  settings: { mode: "drive", planner: { address: "", model: "" }, blocked: [] },
   error: null,
 };
 
@@ -74,6 +86,9 @@ function update(change: (run: Run) => Run) {
   });
 }
 
+/** The planner accepts plain http only on this computer (crates/planner/src/client.rs). */
+const isCloud = (address: string) => address.startsWith("https://");
+
 /** Returns false, with an error for the person, when the task cannot start. */
 export function startTask(goal: string, mode: Mode = state.settings.mode): boolean {
   if (state.run && !engine.isOver(state.run)) {
@@ -83,10 +98,15 @@ export function startTask(goal: string, mode: Mode = state.settings.mode): boole
   const skill = matchSkill(goal, state.skills);
   const plan = skill ? planFromSkill(skill) : findSample(goal);
   if (!plan) {
-    set({ error: "This preview can only play its sample tasks. Pick one of the suggestions." });
-    return false;
+    if (!state.settings.planner.model) {
+      set({ error: "Tandem needs a model to plan this. Set one up in Settings." });
+      return false;
+    }
+    if (!state.draft?.waiting) set({ draft: { goal: goal.trim(), waiting: false }, error: null });
+    return true;
   }
-  set({ run: engine.start(plan, mode, Date.now()), error: null });
+  const allowed = isCloud(state.settings.planner.address) ? plan : engine.keepLocal(plan);
+  set({ run: engine.start(allowed, mode, Date.now()), draft: null, error: null });
   clearInterval(timer);
   let last = performance.now();
   timer = setInterval(() => {
@@ -96,6 +116,37 @@ export function startTask(goal: string, mode: Mode = state.settings.mode): boole
     update((run) => engine.advance(run, passed));
   }, 100);
   return true;
+}
+
+/** A skill may have been renamed since, so ask with one of its own phrases. */
+export function runAgain(run: Run, mode: Mode = run.mode): boolean {
+  const skill = state.skills.find((s) => s.id === run.skillId);
+  return startTask(skill?.triggers[0] ?? run.goal, mode);
+}
+
+export const setDraftGoal = (goal: string) => state.draft && set({ draft: { ...state.draft, goal } });
+export const dropDraft = () => set({ draft: null });
+
+/** Sends the request the person has just seen, and keeps the answer as a dry run. */
+export async function sendDraft(preview: Preview, app: string) {
+  if (!state.draft || state.draft.waiting) return;
+  const { model } = state.settings.planner;
+  const draft: Draft = { goal: state.draft.goal, waiting: true };
+  set({ draft });
+  const startedAt = Date.now();
+  // A draft that was dropped or replaced while waiting no longer wants this answer.
+  const finish = (change: Partial<State>) => state.draft === draft && set(change);
+  try {
+    const answer = await makePlan(preview.id);
+    if ("question" in answer) {
+      finish({ draft: { ...draft, waiting: false, question: answer.question } });
+      return;
+    }
+    const run = engine.planned(draft.goal, app, model, preview.local, answer.steps, startedAt, Date.now() - startedAt);
+    finish({ draft: null, run, history: [run, ...state.history].slice(0, HISTORY_LIMIT) });
+  } catch (e) {
+    finish({ draft: { ...draft, waiting: false, error: String(e) } });
+  }
 }
 
 export const clearError = () => state.error && set({ error: null });

@@ -26,6 +26,14 @@ Stack: Tauri 2, Rust core, React + TypeScript UI, SQLite. Models only via OpenAI
 - `samples.ts` holds simulated tasks. Remove it, and the "Preview" note in `App.tsx`, once the planner exists.
 - `bridge.ts` is the only frontend file that talks to Tauri. The main window owns the run, the quick bar only asks.
 
+## Planner (`crates/planner`)
+
+- Plans only. It has no way to act, and must stay that way: acting belongs behind `executor::run`.
+- `check.rs` treats the model's answer as untrusted. Risk comes from the step itself, secrets become "you do this".
+- `app/src-tauri/src/planning.rs` keeps the previewed request and sends exactly that. Never build a second one to send.
+- Keys live in Windows Credential Manager, one per service origin, and never go back to the UI.
+- Send no `temperature` or `response_format`: OpenAI-compatible services disagree on them.
+
 ## Commands
 
 ```powershell

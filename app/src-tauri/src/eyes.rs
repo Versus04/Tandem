@@ -5,6 +5,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 
 use anyhow::{Context, bail};
 use serde::Serialize;
+use tandem_planner::{ScreenItem, screen_items};
 use tandem_platform::{Element, Platform, WindowId, WindowInfo, WindowsPlatform};
 
 /// Tandem never reads these: password managers, consoles and system tools.
@@ -78,6 +79,20 @@ impl Eyes {
     }
 
     pub fn read(&self, window: isize) -> anyhow::Result<Vec<Row>> {
+        self.with_tree(window, |_, tree| rows(tree))
+    }
+
+    /// What the planner may learn about a window.
+    pub fn look(&self, window: isize) -> anyhow::Result<(WindowInfo, Vec<ScreenItem>)> {
+        self.with_tree(window, |info, tree| (info.clone(), screen_items(tree)))
+    }
+
+    /// The only way to a window's contents, so the block list always applies.
+    fn with_tree<T: Send + 'static>(
+        &self,
+        window: isize,
+        f: impl FnOnce(&WindowInfo, &Element) -> T + Send + 'static,
+    ) -> anyhow::Result<T> {
         self.ask(move |p| {
             let windows = p.windows()?;
             let window = windows
@@ -87,7 +102,7 @@ impl Eyes {
             if is_blocked(&window.process) {
                 bail!("Tandem never reads {}.", window.process);
             }
-            Ok(rows(&p.tree(window.id)?))
+            Ok(f(window, &p.tree(window.id)?))
         })
     }
 }

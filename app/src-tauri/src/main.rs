@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod eyes;
+mod planning;
 
 use eyes::{Eyes, OpenApp, Row};
 use tauri::menu::{Menu, MenuItem};
@@ -100,8 +101,20 @@ fn main() {
                 .build(),
         )
         .manage(Eyes::start())
+        .manage(planning::Pending::default())
         .invoke_handler(tauri::generate_handler![
-            open_apps, read_window, bar_shortcut, show_main, show_bar, hide_bar, resize_bar
+            open_apps,
+            read_window,
+            bar_shortcut,
+            show_main,
+            show_bar,
+            hide_bar,
+            resize_bar,
+            planning::service,
+            planning::save_key,
+            planning::list_models,
+            planning::preview_plan,
+            planning::make_plan,
         ])
         .setup(|app| {
             let shortcut = BAR_SHORTCUTS.iter().find(|(_, modifiers)| {

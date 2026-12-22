@@ -1,5 +1,5 @@
 // A run as a pure state machine: the UI calls advance() with the time that passed.
-// Today the steps come from samples.ts. In phase 1 they come from the planner and executor.
+// Sample tasks (samples.ts) play here. Plans from a model are only shown, see planned().
 
 /** What decided on a step. Showing this is how people see skills taking over from models. */
 export type Handler = "skill" | "quick" | "local" | "cloud";
@@ -7,7 +7,20 @@ export type Mode = "guide" | "dry" | "drive" | "background";
 /** Irreversible steps always wait for a yes, whatever the mode or handler. */
 export type Risk = "read" | "navigate" | "edit" | "irreversible";
 
+/** A checked step from the planner (crates/planner/src/check.rs). */
+export interface PlannedStep {
+  action: "open_app" | "click" | "type_text" | "press_keys" | "scroll" | "wait" | "ask_person";
+  title: string;
+  why: string;
+  target: string | null;
+  text: string | null;
+  /** The target was on screen. Otherwise it is the model's guess. */
+  seen: boolean;
+  risk: Risk;
+}
+
 export interface StepPlan {
+  detail?: PlannedStep;
   title: string;
   log: string;
   handler: Handler;
@@ -55,6 +68,8 @@ export interface Run {
   confirmLeft: number;
   steps: Step[];
   startedAt: number;
+  /** A real plan from this model. Nothing ran. */
+  plannedBy?: string;
 }
 
 /** With no answer in this time, the step is skipped. Silence never means yes. */
@@ -77,8 +92,28 @@ export function start(plan: Plan, mode: Mode, now: number): Run {
   };
 }
 
+/** A finished dry run that holds a model's plan. Nothing in it can be carried out yet. */
+export function planned(
+  goal: string, app: string, model: string, local: boolean, steps: PlannedStep[], startedAt: number, spent: number,
+): Run {
+  return {
+    id: `${startedAt}`, goal, app, mode: "dry", state: "done", planningMs: spent, spent, confirmLeft: 0, startedAt,
+    plannedBy: model,
+    steps: steps.map((detail) => ({
+      title: detail.title, log: detail.why, handler: local ? "local" : "cloud", ms: 1, risk: detail.risk,
+      state: "next", spent: 0, detail,
+    })),
+  };
+}
+
 export const isOver = (run: Run) => run.state === "done" || run.state === "stopped";
 export const isWaiting = (run: Run) => run.state === "confirm" || run.state === "guide";
+/** An irreversible step waits for an answer. A pause holds the countdown but the question stays,
+ * and it can be answered after resuming. */
+export const isAsking = (run: Run) => run.state === "confirm" || (run.state === "paused" && run.resume === "confirm");
+export const skippedSteps = (run: Run) => run.steps.filter((s) => s.state === "skipped");
+/** The step a stopped run was on. Undefined when it stopped while planning. */
+export const stoppedAt = (run: Run) => (run.state === "stopped" ? skippedSteps(run).pop() : undefined);
 export const activeStep = (run: Run) => run.steps.find((s) => s.state === "active");
 
 function setActive(run: Run, change: Partial<Step>): Run {
@@ -140,6 +175,11 @@ export function togglePause(run: Run): Run {
 export function stop(run: Run): Run {
   if (isOver(run)) return run;
   return { ...setActive(run, { state: "skipped" }), state: "stopped", confirmLeft: 0 };
+}
+
+/** With the model set to this computer, no step may go to the cloud. */
+export function keepLocal(plan: Plan): Plan {
+  return { ...plan, steps: plan.steps.map((s) => (s.handler === "cloud" ? { ...s, handler: "local" } : s)) };
 }
 
 /** Share of steps that needed no model. */

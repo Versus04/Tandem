@@ -1,0 +1,13 @@
+[package]
+name = "tandem-planner"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Turns a goal and one window's elements into checked steps. Plans only, never acts"
+
+[dependencies]
+tandem-platform.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ureq = { version = "3", features = ["json"] }
+url = "2"

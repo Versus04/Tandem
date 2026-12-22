@@ -1,7 +1,7 @@
 import { ArrowUp, Maximize2, Pause, Play, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { hideBar, receive, resizeBar, send, showMain, type ToBar } from "./bridge";
-import { isOver, isWaiting, type Mode } from "./engine";
+import { isAsking, isOver, isWaiting, type Mode } from "./engine";
 import { ConfirmCard, headline, Mark, MODES, onDoubleEscape, StepTrack } from "./parts";
 
 /** The small window that floats over other apps. It holds no state of its own. */
@@ -57,7 +57,7 @@ export function Bar() {
               : <button className="btn" onClick={() => { setHidden(show.id); setGoal(""); }}>New task</button>}
             <button className="btn icon" aria-label="Open Tandem" onClick={showMain}><Maximize2 size={14} /></button>
           </div>
-          {!isWaiting(show) && <StepTrack run={show} />}
+          {!isWaiting(show) && !isAsking(show) && !show.plannedBy && <StepTrack run={show} />}
           <ConfirmCard run={show} onYes={() => send("to-main", { type: "confirm" })} onNo={() => send("to-main", { type: "deny" })} />
         </>
       ) : (

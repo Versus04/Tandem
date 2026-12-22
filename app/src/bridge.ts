@@ -2,7 +2,7 @@
 // without the real window list.
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
-import type { Mode, Run } from "./engine";
+import type { Mode, PlannedStep, Run } from "./engine";
 
 export const inApp = isTauri();
 
@@ -11,6 +11,19 @@ export interface Row { role: string; name: string; value: string | null; passwor
 
 export const openApps = () => invoke<OpenApp[]>("open_apps");
 export const readWindow = (window: number) => invoke<Row[]>("read_window", { window });
+
+export interface Service { host: string; local: boolean; has_key: boolean }
+/** Exactly what a plan request holds. `makePlan` sends the one with this id. */
+export interface Preview { id: number; host: string; local: boolean; items: number; instructions: string; message: string }
+export type PlanAnswer = { steps: PlannedStep[] } | { question: string };
+
+export const service = (address: string) => invoke<Service>("service", { address });
+export const saveKey = (address: string, key: string) => invoke<void>("save_key", { address, key });
+export const listModels = (address: string) => invoke<string[]>("list_models", { address });
+export const previewPlan = (goal: string, window: number | null, address: string, model: string) =>
+  invoke<Preview>("preview_plan", { goal, window, address, model });
+export const makePlan = (id: number) => invoke<PlanAnswer>("make_plan", { id });
+
 /** Keys that open the quick bar, or null when other apps own them all. */
 export const barShortcut = () => (inApp ? invoke<string | null>("bar_shortcut") : Promise.resolve(null));
 const call = (name: string, args?: Record<string, unknown>) => {

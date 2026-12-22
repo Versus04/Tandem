@@ -95,3 +95,47 @@ it("every irreversible sample step says what will happen", () => {
     if (s.risk === "irreversible") expect(s.consequence).toBeTruthy();
   }
 });
+
+describe("a question on hold", () => {
+  const held = () => e.togglePause(settle(e.start(plan, "drive", 1)));
+
+  it("keeps asking while paused, and never times out", () => {
+    const run = e.advance(held(), e.CONFIRM_MS * 2);
+    expect(run.state).toBe("paused");
+    expect(e.isAsking(run)).toBe(true);
+    expect(states(run)).toEqual(["done", "active", "next"]);
+  });
+  it("can be answered only after resuming", () => {
+    expect(e.deny(held())).toEqual(held());
+    expect(states(settle(e.confirm(e.togglePause(held()))))).toEqual(["done", "done", "done"]);
+  });
+  it("does not treat a pause during normal work as a question", () => {
+    const run = e.togglePause(e.start(plan, "drive", 1));
+    expect(e.isAsking(run)).toBe(false);
+    expect(e.confirm(run)).toBe(run);
+  });
+});
+
+it("says which step a stopped run was on, not an earlier skipped one", () => {
+  const checking = e.deny(settle(e.start(plan, "drive", 1)));
+  expect(e.stoppedAt(e.stop(checking))?.title).toBe("check");
+  expect(e.stoppedAt(e.stop(e.start(plan, "drive", 1)))).toBeUndefined();
+});
+
+it("sends no step to the cloud when the model is on this computer", () => {
+  const mixed = SAMPLES.find((s) => s.steps.some((x) => x.handler === "cloud"))!;
+  expect(e.keepLocal(mixed).steps.map((s) => s.handler)).not.toContain("cloud");
+});
+
+describe("a plan from a model", () => {
+  const run = e.planned("Tidy up", "explorer.exe", "m", false, [
+    { action: "click", title: "Click Delete", why: "", target: "Delete", text: null, seen: true, risk: "irreversible" },
+  ], 1, 900);
+
+  it("is a finished dry run in which no step happened", () => {
+    expect([run.mode, e.isOver(run), run.steps[0]!.state]).toEqual(["dry", true, "next"]);
+    expect(e.advance(run, 5000)).toBe(run);
+    expect(e.withoutModel([run])).toBeNull();
+  });
+  it("can't become a skill", () => expect(canSave(run, [])).toBe(false));
+});

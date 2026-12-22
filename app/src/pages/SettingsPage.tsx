@@ -1,7 +1,9 @@
+import { X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { inApp, barShortcut, showBar } from "../bridge";
 import { ModePicker, MODES } from "../parts";
 import { setSettings, useStore } from "../store";
+import { ModelSettings } from "./ModelSettings";
 
 function Setting({ name, hint, children }: { name: string; hint: ReactNode; children: ReactNode }) {
   return <div className="setting"><div><h3>{name}</h3><p>{hint}</p></div><div>{children}</div></div>;
@@ -9,7 +11,7 @@ function Setting({ name, hint, children }: { name: string; hint: ReactNode; chil
 
 export function SettingsPage() {
   const { settings } = useStore();
-  const [shortcut, setShortcut] = useState<string | null>(null);
+  const [shortcut, setShortcut] = useState<string | null | undefined>();
   useEffect(() => void barShortcut().then(setShortcut, console.error), []);
   return (
     <>
@@ -20,21 +22,16 @@ export function SettingsPage() {
           <Setting name="Usual mode" hint={MODES[settings.mode].hint}>
             <ModePicker value={settings.mode} onChange={(mode) => setSettings({ mode })} />
           </Setting>
-          <Setting name="Quick bar" hint={shortcut
+          <Setting name="Quick bar" hint={!inApp ? "The quick bar needs the Tandem app."
+            : shortcut === undefined ? "Checking which shortcut is free."
+            : shortcut
             ? <>Press <kbd>{shortcut}</kbd> anywhere to ask for something.</>
             : "Other apps use the shortcuts Tandem tried. Open the bar here or from the tray."}>
             <button className="btn" onClick={showBar} disabled={!inApp}>Show quick bar</button>
           </Setting>
-          <Setting name="Model for new tasks" hint={settings.model === "local"
-            ? "Your screen stays on this computer."
-            : "You'll see exactly what is sent before the first request. Skills still run on this computer."}>
-            <select aria-label="Model for new tasks" value={settings.model}
-              onChange={(e) => setSettings({ model: e.target.value as "local" | "cloud" })}>
-              <option value="local">On this computer</option>
-              <option value="cloud">Cloud, with my own key</option>
-            </select>
-          </Setting>
         </div>
+        <h2>Model for new tasks</h2>
+        <ModelSettings />
         <h2>Safety</h2>
         <div className="settings">
           <Setting name="Ask before anything that can't be undone" hint="Send, delete, pay, submit, install and system settings. With no answer in 30 seconds, the step is skipped.">
@@ -46,7 +43,7 @@ export function SettingsPage() {
           <Setting name="Apps you blocked" hint={settings.blocked.length ? "Tandem won't read or use these." : "None yet. Block an app on the Apps page."}>
             <ul className="phrases">
               {settings.blocked.map((b) => (
-                <li key={b}>{b}<button aria-label={`Allow ${b}`} onClick={() => setSettings({ blocked: settings.blocked.filter((x) => x !== b) })}>×</button></li>
+                <li key={b}>{b}<button aria-label={`Allow ${b}`} onClick={() => setSettings({ blocked: settings.blocked.filter((x) => x !== b) })}><X size={14} aria-hidden="true" /></button></li>
               ))}
             </ul>
           </Setting>

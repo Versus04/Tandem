@@ -1,14 +1,18 @@
-import { Check, ChevronRight, Minus, Pause, Play, Square } from "lucide-react";
+import { Check, ChevronRight, Cloud, Minus, Pause, Play, Square } from "lucide-react";
 import { useState } from "react";
 import type { Page } from "../App";
-import { isOver, type Run, type Step } from "../engine";
+import { isAsking, isOver, skippedSteps, stoppedAt, type Run, type Step } from "../engine";
 import { ConfirmCard, Empty, HANDLERS, headline, Legend, MODES, seconds, StatusBadge, StepTrack } from "../parts";
 import { average, canSave } from "../skills";
 import * as store from "../store";
 import { useStore } from "../store";
+import { PlanDraft } from "./PlanDraft";
+import { PlanResult } from "./PlanResult";
 
 export function Task({ go }: { go: (page: Page) => void }) {
-  const { run } = useStore();
+  const { run, draft } = useStore();
+  if (draft) return <PlanDraft close={() => go("home")} />;
+  if (run?.plannedBy) return <PlanResult run={run} />;
   if (!run)
     return (
       <>
@@ -23,12 +27,15 @@ export function Task({ go }: { go: (page: Page) => void }) {
     );
 
   const paused = run.state === "paused";
+  const over = isOver(run);
+  const acts = run.mode === "drive" || run.mode === "background";
+  const last = stoppedAt(run);
   const done = run.steps.filter((s) => s.state === "done").length;
   return (
     <>
       <header>
-        <div className="row grow"><h1>{run.goal}</h1><StatusBadge run={run} /></div>
-        {!isOver(run) && (
+        <div className="row grow"><h1>{run.goal}</h1><StatusBadge run={run} live /></div>
+        {!over && (
           <div className="row">
             <button className="btn" onClick={store.pause} disabled={run.state === "guide"}>
               {paused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
@@ -43,7 +50,7 @@ export function Task({ go }: { go: (page: Page) => void }) {
       <div className="page wide">
         <section className="progress">
           <div className="row spread">
-            <p className="now">{headline(run)}</p>
+            <p className="now">{isAsking(run) ? "Waiting for your OK" : run.state === "guide" ? "Waiting for you" : headline(run)}</p>
             <span className="meta num">{done} of {run.steps.length} steps, {seconds(run.spent)}</span>
           </div>
           <StepTrack run={run} />
@@ -60,15 +67,15 @@ export function Task({ go }: { go: (page: Page) => void }) {
         <div className="split">
           <section>
             <h2>Steps</h2>
-            <ol className="steps">{run.steps.map((s, i) => <StepRow key={i} step={s} dry={run.mode === "dry"} />)}</ol>
+            <ol className="steps">{run.steps.map((s, i) => <StepRow key={i} step={s} dry={run.mode === "dry"} stopped={s === last} />)}</ol>
           </section>
           <section>
             <h2>Details</h2>
             <dl className="details">
               <div><dt>App</dt><dd>{run.app}</dd></div>
-              <div><dt>Mode</dt><dd>{MODES[run.mode].name}<small>{MODES[run.mode].hint}</small></dd></div>
-              <div><dt>Asks first</dt><dd>Before it sends, deletes, pays or submits</dd></div>
-              <div><dt>Stop any time</dt><dd>Press <kbd>Esc</kbd> twice in Tandem</dd></div>
+              <div><dt>Mode</dt><dd>{MODES[run.mode].name}{!over && <small>{MODES[run.mode].hint}</small>}</dd></div>
+              {!over && acts && <div><dt>Asks first</dt><dd>Before it sends, deletes, pays or submits</dd></div>}
+              {!over && <div><dt>Stop any time</dt><dd>Press <kbd>Esc</kbd> twice in Tandem</dd></div>}
             </dl>
           </section>
         </div>
@@ -77,7 +84,7 @@ export function Task({ go }: { go: (page: Page) => void }) {
   );
 }
 
-function StepRow({ step, dry }: { step: Step; dry: boolean }) {
+function StepRow({ step, dry, stopped }: { step: Step; dry: boolean; stopped: boolean }) {
   const [open, setOpen] = useState(false);
   const started = step.state === "done" && !dry;
   return (
@@ -87,8 +94,8 @@ function StepRow({ step, dry }: { step: Step; dry: boolean }) {
           {step.state === "done" && <Check size={12} aria-hidden="true" />}
           {step.state === "skipped" && <Minus size={12} aria-hidden="true" />}
         </span>
-        <span className="grow">{step.title}{step.state === "skipped" && <span className="meta"> (skipped)</span>}</span>
-        <span className="meta">{HANDLERS[step.handler]}</span>
+        <span className="grow">{step.title}{step.state === "skipped" && <span className="meta"> ({stopped ? "stopped here" : "skipped"})</span>}</span>
+        <span className="meta by">{step.handler === "cloud" && <Cloud size={12} aria-hidden="true" />}{HANDLERS[step.handler]}</span>
         <ChevronRight size={14} className="chevron" aria-hidden="true" />
       </button>
       {open && <p className="log">{step.log}<span>{seconds(step.spent)}</span></p>}
@@ -98,8 +105,36 @@ function StepRow({ step, dry }: { step: Step; dry: boolean }) {
 
 /** The point of Tandem: after a task works once, keep it. */
 function Finished({ run, go }: { run: Run; go: (page: Page) => void }) {
-  const { skills } = useStore();
-  if (run.state !== "done") return null;
+  const { skills, settings } = useStore();
+  if (!isOver(run)) return null;
+  const again = (mode = run.mode) => { if (!store.runAgain(run, mode)) go("home"); };
+  const skipped = skippedSteps(run);
+  if (run.state === "stopped")
+    return (
+      <section className="callout quiet">
+        <div><h2>Try again?</h2><p>Steps that finished stay done. Running again starts from the first step.</p></div>
+        <button className="btn primary" onClick={() => again()}>Run again</button>
+      </section>
+    );
+  if (run.mode === "dry") {
+    const mode = settings.mode === "background" ? "background" : "drive";
+    return (
+      <section className="callout quiet">
+        <div><h2>Do it for real?</h2><p>{MODES[mode].hint} It still asks before anything that can't be undone.</p></div>
+        <button className="btn primary" onClick={() => again(mode)}>Run in {MODES[mode].name}</button>
+      </section>
+    );
+  }
+  if (skipped.length)
+    return (
+      <section className="callout quiet">
+        <div>
+          <h2>Not done: {skipped.map((s) => s.title).join(", ")}</h2>
+          <p>The other steps finished. Running again starts from the first step.</p>
+        </div>
+        <button className="btn primary" onClick={() => again()}>Run again</button>
+      </section>
+    );
   const skill = skills.find((s) => s.id === run.skillId);
   if (skill && skill.replays.length > 0)
     return (

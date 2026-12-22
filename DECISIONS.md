@@ -12,6 +12,12 @@
 | 2026-12-22 | A skill runs only on its exact phrases (case and punctuation ignored) | A loose match could run the wrong routine |
 | 2026-12-22 | UI state is in the webview's local storage for now | SQLite comes with the real activity log in phase 1 |
 | 2026-12-22 | Quick bar shortcut falls back from Ctrl Alt Space to Ctrl Shift Space, then Alt Shift Space | Another app already owned the first one on the dev laptop |
+| 2026-12-22 | A run with a skipped step shows "Partly done", not "Completed" | A skipped send must never look sent |
+| 2026-12-22 | Pausing holds the confirmation countdown but keeps the question on screen | People need time to read what can't be undone |
+| 2026-12-22 | Sample tasks show no cloud steps unless the model address is https | Plain http is only accepted for this computer, and Settings promises that what the model sees stays here |
+| 2026-12-22 | Planner works in dry run only, with any OpenAI-compatible service | Useful before a VM exists, and no lock-in to one model |
+| 2026-12-22 | The exact request is shown before every send, not only the first | Each window holds different private text |
+| 2026-12-22 | The model sees one window the person picks, as text, never a picture | Least data that can still make a plan |
 
 ## Open
 

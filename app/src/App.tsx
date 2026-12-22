@@ -44,9 +44,15 @@ function useBar() {
 }
 
 export function App() {
-  const { run, skills } = useStore();
+  const { run, skills, draft } = useStore();
   const [page, setPage] = useState<Page>("home");
+  const [opened, setOpened] = useState<string | null>(null);
   useBar();
+
+  function go(next: Page, runId: string | null = null) {
+    setOpened(runId);
+    setPage(next);
+  }
 
   useEffect(() => {
     const escape = onDoubleEscape();
@@ -69,6 +75,14 @@ export function App() {
     if (document.hidden) showMain();
   }, [asking]);
 
+  // The quick bar is too small to review a request, so that happens here.
+  const drafting = draft !== null;
+  useEffect(() => {
+    if (!drafting) return;
+    setPage("task");
+    if (!document.hasFocus()) showMain();
+  }, [drafting]);
+
   function newTask() {
     setPage("home");
     requestAnimationFrame(() => document.getElementById("goal")?.focus());
@@ -85,23 +99,24 @@ export function App() {
         <nav aria-label="Main">
           {NAV.map(([id, label, Icon]) => (
             <button key={id} aria-label={label} title={label} aria-current={page === id ? "page" : undefined}
-              onClick={() => setPage(id)}>
+              onClick={() => go(id)}>
               <Icon size={16} aria-hidden="true" />
               <span>{label}</span>
-              {id === "task" && live && <i className="pulse" />}
+              {id === "task" && (live || draft?.waiting) && <i className="pulse" />}
               {id === "skills" && skills.length > 0 && <b>{skills.length}</b>}
             </button>
           ))}
         </nav>
-        <p className="preview" title="Tasks are simulated. Nothing on your computer is clicked or changed.">
-          <strong>Preview</strong><span>Tasks are simulated. Nothing on your computer is clicked or changed.</span>
+        <p className="preview" title="Sample tasks are simulated. Your own tasks get a plan. Nothing on your computer is clicked or changed.">
+          <strong>Preview</strong><span>Sample tasks are simulated. Your own tasks get a plan. Nothing on your computer is clicked or changed.</span>
         </p>
       </aside>
-      <main>
-        {page === "home" && <Home go={setPage} />}
-        {page === "task" && <Task go={setPage} />}
-        {page === "history" && <HistoryPage />}
-        {page === "skills" && <Skills go={setPage} />}
+      {/* The key gives each page its own scroll position. */}
+      <main key={page}>
+        {page === "home" && <Home go={go} />}
+        {page === "task" && <Task go={go} />}
+        {page === "history" && <HistoryPage go={go} opened={opened} />}
+        {page === "skills" && <Skills go={go} />}
         {page === "apps" && <Apps />}
         {page === "settings" && <SettingsPage />}
       </main>

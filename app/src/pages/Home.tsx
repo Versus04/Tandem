@@ -1,17 +1,19 @@
-import { Mic } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import type { Page } from "../App";
-import { isOver, withoutModel } from "../engine";
+import { isOver, skippedSteps, withoutModel } from "../engine";
 import { ago, headline, ModePicker, MODES, StatusBadge, StepTrack } from "../parts";
-import { SAMPLES } from "../samples";
+import { findSample, SAMPLES } from "../samples";
 import { matchSkill } from "../skills";
 import * as store from "../store";
 import { useStore } from "../store";
 
-export function Home({ go }: { go: (page: Page) => void }) {
+export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
   const { run, history, skills, settings, error } = useStore();
   const [goal, setGoal] = useState("");
   const skill = matchSkill(goal, skills);
+  /** Neither a skill nor a sample, so a model has to plan it. */
+  const own = goal.trim() !== "" && !skill && !findSample(goal);
 
   function begin() {
     if (goal.trim() && store.startTask(goal)) go("task");
@@ -19,8 +21,13 @@ export function Home({ go }: { go: (page: Page) => void }) {
 
   // Dry runs and guided tasks are not work Tandem did.
   const worked = history.filter((r) => r.mode === "drive" || r.mode === "background");
-  const finished = worked.filter((r) => r.state === "done").length;
+  const finished = worked.filter((r) => r.state === "done" && !skippedSteps(r).length).length;
   const share = withoutModel(worked);
+  // Saved routines come first. A sample that became a skill is not offered twice.
+  const suggestions = [
+    ...skills.slice(0, 4).map((s) => ({ goal: s.triggers[0]!, saved: true })),
+    ...SAMPLES.filter((s) => !matchSkill(s.goal, skills)).map((s) => ({ goal: s.goal, saved: false })),
+  ];
   const percent = (n: number | null) => (n === null ? "–" : `${Math.round(n * 100)}%`);
 
   return (
@@ -36,21 +43,18 @@ export function Home({ go }: { go: (page: Page) => void }) {
           }} />
         <div className="command-foot">
           <ModePicker value={settings.mode} onChange={(mode) => store.setSettings({ mode })} />
-          <div className="row">
-            <button type="button" className="btn icon" disabled aria-label="Voice input, not available yet" title="Voice isn't available yet">
-              <Mic size={16} aria-hidden="true" />
-            </button>
-            <button className="btn primary" disabled={!goal.trim()}>{skill ? "Run skill" : "Start task"}</button>
-          </div>
+          <button className="btn primary" disabled={!goal.trim()}>{skill ? "Run skill" : own ? "Plan steps" : "Start task"}</button>
         </div>
       </form>
       <p id="goal-note" className={error ? "note error-text" : "note"} role="status">
-        {error ?? (skill ? `You have a skill for this. It runs without a model.` : MODES[settings.mode].hint)}
+        {error ?? (skill ? `You have a skill for this. It runs without a model.`
+          : own ? "Tandem will show you the steps. It can't carry them out yet." : MODES[settings.mode].hint)}
+        {error && own && !settings.planner.model && <> <button className="link-text" onClick={() => go("settings")}>Open settings</button></>}
       </p>
       <div className="pills">
-        {SAMPLES.map((s) => (
+        {suggestions.map((s) => (
           <button key={s.goal} onClick={() => { setGoal(s.goal); store.clearError(); document.getElementById("goal")?.focus(); }}>
-            {s.goal}
+            {s.saved && <Sparkles size={14} role="img" aria-label="Skill:" />}{s.goal}
           </button>
         ))}
       </div>
@@ -70,9 +74,11 @@ export function Home({ go }: { go: (page: Page) => void }) {
         <div className="split">
           <section>
             <h2>Recent tasks</h2>
-            <ul className="list">
+            <ul className="list open">
               {history.slice(0, 4).map((r) => (
-                <li key={r.id}><span className="grow">{r.goal}</span><StatusBadge run={r} /><span className="meta when">{ago(r.startedAt)}</span></li>
+                <li key={r.id}><button onClick={() => go("history", r.id)}>
+                  <span className="grow">{r.goal}</span><StatusBadge run={r} /><span className="meta when">{ago(r.startedAt)}</span>
+                </button></li>
               ))}
             </ul>
           </section>

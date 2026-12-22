@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { activeStep, type Handler, type Mode, type Run, type RunState } from "./engine";
+import { useEffect, useRef, type ReactNode } from "react";
+import { activeStep, isAsking, skippedSteps, stoppedAt, type Handler, type Mode, type Run, type RunState, type Step } from "./engine";
 import * as store from "./store";
 
 export function Mark({ size = 28 }: { size?: number }) {
@@ -49,10 +49,19 @@ const STATES: Record<RunState, [string, string]> = {
   stopped: ["Stopped", "error"],
 };
 
-export function StatusBadge({ run }: { run: Run }) {
-  const [label, tone] = STATES[run.state];
+/** Only a run that did everything is "Completed". A skipped send must never look sent. */
+function status(run: Run): [string, string] {
+  if (run.plannedBy) return ["Plan ready", "info"];
+  if (run.state === "done" && run.mode === "dry") return ["Dry run", "quiet"];
+  if (run.state === "done" && skippedSteps(run).length) return ["Partly done", "warning"];
+  return STATES[run.state];
+}
+
+/** `live` announces changes. Use it for the current run only, not for lists. */
+export function StatusBadge({ run, live }: { run: Run; live?: boolean }) {
+  const [label, tone] = status(run);
   return (
-    <span className={`badge ${tone}`} role="status">
+    <span className={`badge ${tone}`} role={live ? "status" : undefined}>
       {tone === "live" && <span className="pulse" />}
       {label}
     </span>
@@ -101,29 +110,41 @@ export function ago(time: number, now = Date.now()): string {
 }
 
 export function headline(run: Run): string {
+  if (run.plannedBy) return "Plan ready, nothing was changed";
   if (run.state === "planning") return "Working out the steps";
   if (run.state === "done") {
-    const skipped = run.steps.filter((s) => s.state === "skipped").length;
+    const skipped = skippedSteps(run).length;
     if (run.mode === "dry") return "Dry run finished, nothing was changed";
     return skipped ? `Finished, ${skipped} ${skipped === 1 ? "step" : "steps"} skipped` : "All steps finished";
   }
-  if (run.state === "stopped") return "Stopped";
+  if (run.state === "stopped") {
+    const step = stoppedAt(run);
+    return step ? `Stopped at “${step.title}”` : "Stopped before the first step";
+  }
   return activeStep(run)?.title ?? "";
 }
 
 export function ConfirmCard({ run, onYes, onNo }: { run: Run; onYes: () => void; onNo: () => void }) {
   const step = activeStep(run);
-  if (run.state !== "confirm" || !step) return null;
+  if (!isAsking(run) || !step) return null;
+  return <Question key={step.title} run={run} step={step} onYes={onYes} onNo={onNo} />;
+}
+
+function Question({ run, step, onYes, onNo }: { run: Run; step: Step; onYes: () => void; onNo: () => void }) {
+  // The answer is timed, so take keyboard and screen reader users to it. Focus goes to
+  // the card and not a button: a key pressed at that moment must not answer.
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => card.current?.focus(), []);
   return (
-    <section className="confirm" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <section ref={card} tabIndex={-1} className="confirm" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
       <div>
         <h2 id="confirm-title">{step.title}?</h2>
         <p id="confirm-text">{step.consequence} This can't be undone.</p>
       </div>
       <div className="row">
-        <span className="meta">Skips in {Math.ceil(run.confirmLeft / 1000)} s</span>
-        <button className="btn" onClick={onNo}>Skip this step</button>
-        <button className="btn primary" onClick={onYes}>{step.title}</button>
+        <span className="meta num">{run.state === "paused" ? "On hold. Resume to answer." : `Skips in ${Math.ceil(run.confirmLeft / 1000)} s. Pause to hold.`}</span>
+        <button className="btn" disabled={run.state === "paused"} onClick={onNo}>Skip this step</button>
+        <button className="btn primary" disabled={run.state === "paused"} onClick={onYes}>{step.title}</button>
       </div>
     </section>
   );
