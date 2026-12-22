@@ -96,7 +96,9 @@ The part that plans can't act, and the part that acts only does what you approve
 | [`crates/platform`](crates/platform) | Windows-specific code behind a trait, so macOS can be added later |
 | [`crates/eval`](crates/eval), [`eval`](eval) | 50 everyday Windows tasks with automatic checks |
 | [`crates/ui-probe`](crates/ui-probe) | Times how fast a window can be read (read only) |
-| [`crates/grounding-bench`](crates/grounding-bench) | Tests whether a vision model can find things on a screenshot |
+| [`crates/grounding-bench`](crates/grounding-bench) | Tests whether a vision model can find things on a screenshot (measured, not used) |
+| [`crates/step-bench`](crates/step-bench) | Tests whether a small local model picks the right next step |
+| [`crates/decide`](crates/decide) | Rules and recipes that choose a step before any model is asked |
 
 ## Roadmap
 
@@ -105,7 +107,8 @@ Tandem is in **phase 0**: measuring what is possible before building the agent.
 - [x] Desktop app
 - [x] Plans from your own model (dry run)
 - [x] First real action: sorting Downloads, with undo
-- [ ] Vision and speech measurements
+- [x] Small local models on a 4 GB graphics card, first measurements
+- [ ] Speech measurements
 - [ ] Real tasks with mouse and keyboard, behind a safety gate
 - [ ] Routines learned from real runs
 - [ ] macOS

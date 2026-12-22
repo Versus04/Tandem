@@ -48,6 +48,9 @@
 | 2026-12-23 | Figtree (`@fontsource-variable/figtree`, OFL) instead of Inter, one size larger | Inter looked generic. Figtree is friendlier and still clear at small sizes |
 | 2026-12-23 | Menus stay real `<select>` controls, styled with `appearance: base-select` | The system's menu ignored our look. This keeps the keyboard and screen reader behaviour without a menu library. An older web engine shows the system's menu |
 | 2026-12-23 | License is Apache-2.0 | As the plan suggested. Permissive, with a patent grant |
+| 2026-12-23 | A 4 GB GPU with local models is the starter tier | If it works there, it works on everything above. A cloud model stays optional |
+| 2026-12-23 | No vision model. Rules, then recipes, then a small text model over the element list | Finding a button in a picture took 2.3 s and hit 15 of 20. Windows gives the exact place in under 0.2 s, and both models do not fit in 4 GB together. Apps without readable elements are out of reach for now |
+| 2026-12-23 | The model picks an element by name, not by number | Small models copy a word more reliably than they match a number |
 
 ## Open
 
