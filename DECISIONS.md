@@ -34,6 +34,8 @@
 | 2026-12-22 | Moves use `MoveFileExW` without flags | `std::fs::rename` replaces the target on Windows. This never replaces and never copies to another drive |
 | 2026-12-22 | Undo checks the files against the journal, and takes the latest run first. Ten runs are kept, an undone one is forgotten | A crash can hide the last move. The journal holds private file names |
 | 2026-12-22 | Own look instead of the Vektor design: Windows system font, neutral greys, one green, compact rows, light and dark | The warm background, clay accent and big prompt box looked like a generated web page, not a Windows app |
+| 2026-12-22 | macOS-style look: tinted sidebar, grouped lists, blue controls, green only for done. Windows title bar stays. Replaces the Windows look | The owner asked for it. Real window buttons keep snapping and accessibility working |
+| 2026-12-22 | Bundle the Inter font (`@fontsource-variable/inter`, OFL) | Apple does not license San Francisco for Windows apps. Bundled, so nothing is downloaded when the app runs |
 
 ## Open
 
