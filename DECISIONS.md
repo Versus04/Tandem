@@ -22,6 +22,7 @@
 | 2026-12-22 | While a plan is awaited, a new task is refused until the person chooses to stop waiting | Dropping either task silently hides what happened to it |
 | 2026-12-22 | Only the person's answer joins the task, never the model's question | Screen text can shape the question, and the planner follows the task |
 | 2026-12-22 | The model sees one window the person picks, as text, never a picture | Least data that can still make a plan |
+| 2026-12-22 | Readable app names are for display only | Blocking and requests keep using the process name, which stays visible on hover |
 
 ## Open
 
