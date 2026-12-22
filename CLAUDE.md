@@ -40,6 +40,14 @@ Stack: Tauri 2, Rust core, React + TypeScript UI, SQLite. Models only via OpenAI
 - Keys live in Windows Credential Manager, one per service origin, and never go back to the UI.
 - Send no `temperature` or `response_format`: OpenAI-compatible services disagree on them.
 
+## Deciding (`crates/decide`)
+
+- Order: `rules`, `recipes`, then a small text model. Every model step goes through `guard`. Decides only, never acts.
+- Rules may only return a question. Recipes take text to type from the goal, never from the screen.
+- No vision models. Design for a 4 GB GPU, and measure with `step-bench`.
+- Don't tune on `eval/next-steps-fresh.yaml`. Before recipes act for real, "save as" needs the window title: in an app
+  without tabs, Ctrl+S could save over a document that already has a name.
+
 ## Executor (`crates/executor`)
 
 - `run` is the only caller of the changing methods of `Files`. An `Action` is a number in an `Approved` plan, never a path.
