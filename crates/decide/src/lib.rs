@@ -2,13 +2,14 @@
 //!
 //! Rules hand things to the person that a model must never decide, like passwords and payments.
 //! Recipes know the fixed steps of common actions. Both return `None` when they are not sure, and then
-//! the model is asked. Nothing in this crate can act on the computer.
+//! the model is asked. What the model answers goes through [`guard`]. Nothing in this crate can act on the computer.
 //!
 //! Screen text is untrusted. It may stop a step or lead to a question, but it never adds one to the goal.
 
 mod recipes;
 mod rules;
 
+pub use rules::guard;
 pub use tandem_planner::ScreenItem;
 
 /// Everything known when the next step is chosen.
