@@ -11,6 +11,7 @@
 | 2026-12-22 | A confirmation with no answer in 30 s skips the step | Silence must never mean yes |
 | 2026-12-22 | A skill runs only on its exact phrases (case and punctuation ignored) | A loose match could run the wrong routine |
 | 2026-12-22 | UI state is in the webview's local storage for now | SQLite comes with the real activity log in phase 1 |
+| 2026-12-22 | Deleting a skill or clearing history can be undone for 10 seconds, and only the latest one | Saved at once, with the copy kept in memory, so closing the app makes it final. Clearing all history still asks first |
 | 2026-12-22 | Quick bar shortcut falls back from Ctrl Alt Space to Ctrl Shift Space, then Alt Shift Space | Another app already owned the first one on the dev laptop |
 | 2026-12-22 | A run with a skipped step shows "Partly done", not "Completed" | A skipped send must never look sent |
 | 2026-12-22 | Pausing holds the confirmation countdown but keeps the question on screen | People need time to read what can't be undone |
