@@ -118,7 +118,7 @@ export function App() {
         {page === "history" && <HistoryPage go={go} opened={opened} />}
         {page === "skills" && <Skills go={go} />}
         {page === "apps" && <Apps />}
-        {page === "settings" && <SettingsPage />}
+        {page === "settings" && <SettingsPage go={go} />}
       </main>
     </div>
   );

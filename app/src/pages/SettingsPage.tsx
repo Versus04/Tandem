@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import type { Page } from "../App";
 import { inApp, barShortcut, showBar } from "../bridge";
 import { ModePicker, MODES } from "../parts";
 import { setSettings, useStore } from "../store";
@@ -9,7 +10,7 @@ function Setting({ name, hint, children }: { name: string; hint: ReactNode; chil
   return <div className="setting"><div><h3>{name}</h3><p>{hint}</p></div><div>{children}</div></div>;
 }
 
-export function SettingsPage() {
+export function SettingsPage({ go }: { go: (page: Page) => void }) {
   const { settings } = useStore();
   const [shortcut, setShortcut] = useState<string | null | undefined>();
   useEffect(() => void barShortcut().then(setShortcut, console.error), []);
@@ -31,7 +32,7 @@ export function SettingsPage() {
           </Setting>
         </div>
         <h2>Model for new tasks</h2>
-        <ModelSettings />
+        <ModelSettings go={go} />
         <h2>Safety</h2>
         <div className="settings">
           <Setting name="Ask before anything that can't be undone" hint="Send, delete, pay, submit, install and system settings. With no answer in 30 seconds, the step is skipped.">

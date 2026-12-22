@@ -7,6 +7,7 @@ import { findSample, SAMPLES } from "../samples";
 import { matchSkill } from "../skills";
 import * as store from "../store";
 import { useStore } from "../store";
+import { SetupPrompt } from "./SetupPrompt";
 
 export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
   const { run, history, skills, settings, error } = useStore();
@@ -58,6 +59,7 @@ export function Home({ go }: { go: (page: Page, runId?: string) => void }) {
           </button>
         ))}
       </div>
+      <SetupPrompt go={go} />
 
       {run && !isOver(run) && (
         <section>

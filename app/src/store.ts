@@ -9,6 +9,8 @@ export interface Settings {
   mode: Mode;
   /** The service and model that plan new tasks. Empty until the person picks them. */
   planner: { address: string; model: string };
+  /** The last model used at each service address. Never keys. */
+  models: Record<string, string>;
   /** Process names the person has blocked, on top of the built-in list. */
   blocked: string[];
 }
@@ -37,7 +39,7 @@ const empty: State = {
   draft: null,
   history: [],
   skills: [],
-  settings: { mode: "drive", planner: { address: "", model: "" }, blocked: [] },
+  settings: { mode: "drive", planner: { address: "", model: "" }, models: {}, blocked: [] },
   error: null,
 };
 
