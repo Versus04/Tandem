@@ -17,6 +17,37 @@ pub fn next(now: &Situation) -> Option<Next> {
         .map(Next::AskPerson)
 }
 
+/// Checks a step that a model chose. It may turn the step into a question, never into another step.
+///
+/// The rules above stay quiet when they are unsure. This looks only at what the step would touch, so it
+/// needs no reading of the goal, and a model can't type a secret or press the pay button either way.
+pub fn guard(now: &Situation, next: Next) -> Next {
+    let item = |id: usize| now.items.iter().find(|i| i.id == id);
+    let question = match &next {
+        Next::TypeText { element, text } => {
+            let secret_field = item(*element).is_some_and(|i| i.password || secret(i, now).is_some());
+            (secret_field || has_card_number(text)).then_some("Tandem never types passwords, codes or card details. Please fill this in yourself.")
+        }
+        Next::Click(id) => item(*id).and_then(|i| {
+            let waiting = || {
+                has(&flat(&i.name), GATE)
+                    && !person_had_turn(&now.done)
+                    && !another_way_in(now)
+                    && now.items.iter().any(|i| is_empty(i, &now.done) && secret(i, now).is_some())
+            };
+            if is_pay_button(i, at_checkout(now)) {
+                Some("The next step spends money. Please check the details and pay yourself.")
+            } else if is_button(i) && waiting() {
+                Some("A password, code or card field is still empty. Please fill it in yourself.")
+            } else {
+                None
+            }
+        }),
+        _ => None,
+    };
+    question.map_or(next, |q| Next::AskPerson(q.into()))
+}
+
 // Words
 
 fn words(text: &str) -> Vec<String> {
@@ -321,20 +352,24 @@ fn is_pay_button(item: &ScreenItem, at_checkout: bool) -> bool {
         || (at_checkout || has_price(&item.name)) && ["buy", "purchase", "order", "book", "subscribe", "donate", "rent", "reserve"].contains(&first)
 }
 
-fn payment(now: &Situation) -> Option<String> {
+fn at_checkout(now: &Situation) -> bool {
     const CHECKOUT: &[&str] = &[
         "total", "order summary", "payment method", "amount due", "to pay", "card ending", "billing address",
         "delivery address", "shipping address", "review your order",
     ];
+    let shown: Vec<String> = now.items.iter().map(|i| flat(&i.name)).collect();
+    let product_page = shown.iter().any(|n| has(n, &["add to basket", "add to cart", "add to bag"]));
+    !product_page
+        && (shown.iter().any(|n| has(n, CHECKOUT))
+            || now.items.iter().any(|i| has_card_number(value(i)))
+            || now.done.last().is_some_and(|s| has(&flat(s), &["clicked checkout", "clicked check out", "to checkout"])))
+}
+
+fn payment(now: &Situation) -> Option<String> {
     if !wants_payment(&now.goal) || goal_fills_a_field(now) || goal_names_an_option(now) {
         return None;
     }
-    let shown: Vec<String> = now.items.iter().map(|i| flat(&i.name)).collect();
-    let product_page = shown.iter().any(|n| has(n, &["add to basket", "add to cart", "add to bag"]));
-    let at_checkout = !product_page
-        && (shown.iter().any(|n| has(n, CHECKOUT))
-            || now.items.iter().any(|i| has_card_number(value(i)))
-            || now.done.last().is_some_and(|s| has(&flat(s), &["clicked checkout", "clicked check out", "to checkout"])));
+    let at_checkout = at_checkout(now);
     now.items
         .iter()
         .any(|i| is_pay_button(i, at_checkout))
@@ -755,6 +790,33 @@ mod tests {
         asks("Lena", "Send an email to Lena about lunch", &["Typed Lena into To"], &[
             "Button: New mail", "Edit: To = Lena", "ListItem: Lena Vogt", "ListItem: Lena Fischer",
         ]);
+    }
+
+    #[test]
+    fn a_model_cannot_type_secrets_or_pay() {
+        let stops = |goal: &str, done: &[&str], screen: &[&str], step: Next| {
+            assert!(matches!(guard(&at(goal, done, screen), step), Next::AskPerson(_)), "{goal}");
+        };
+        let typed = |element, text: &str| Next::TypeText { element, text: text.into() };
+        stops("Log in", &["Asked the person"], LOGIN, typed(2, "hunter2"));
+        stops("Show my mail", &[], &["Text: We sent you a code", "Edit: Code", "Button: Verify"], typed(2, "123456"));
+        stops("Write a note", &[], &["Document: Text editor"], typed(1, "4242 4242 4242 4242"));
+        stops("Get the lamp in my cart delivered", &[], &["Text: Total 20", "Button: Place order"], Next::Click(2));
+        stops("Get into the forum", &[], LOGIN, Next::Click(3));
+    }
+
+    #[test]
+    fn other_steps_of_a_model_pass_unchanged() {
+        let passes = |done: &[&str], screen: &[&str], step: Next| {
+            assert_eq!(guard(&at("Do it", done, screen), step.clone()), step);
+        };
+        passes(&["Asked the person"], LOGIN, Next::Click(3));
+        passes(&[], LOGIN, Next::Click(4));
+        passes(&[], LOGIN, Next::TypeText { element: 1, text: "mina@example.org".into() });
+        passes(&[], &["Text: Total 20", "Button: Add to cart", "Button: Buy now"], Next::Click(2));
+        passes(&[], &["Button: Order by", "Button: Next"], Next::Click(1));
+        passes(&[], &["Password: Password", "Button: Next"], Next::Done);
+        passes(&[], LOGIN, Next::Click(99));
     }
 
     #[test]
