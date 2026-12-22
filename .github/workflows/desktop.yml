@@ -1,0 +1,33 @@
+# Clicks and types on a temporary Windows machine at GitHub, never on a person's desktop.
+name: Desktop
+
+on:
+  pull_request:
+  push:
+    branches: [main, ci/windows-click-test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  notepad:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Type and save in Notepad
+        shell: powershell
+        run: ./ci/notepad.ps1
+      - name: Read a window with Tandem
+        if: always()
+        shell: powershell
+        run: |
+          cargo build --release -p ui-probe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Start-Process notepad
+          Start-Sleep 3
+          ./target/release/ui-probe.exe --process notepad --runs 3
+          exit $LASTEXITCODE
