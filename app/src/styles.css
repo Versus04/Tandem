@@ -210,6 +210,16 @@ td .row { display: inline-flex; border-radius: 6px; vertical-align: middle; } td
 .page .send h2 { margin: 0; overflow-wrap: anywhere; }
 .send summary { cursor: pointer; font-size: 13px; font-weight: 500; }
 .send pre { max-height: 260px; margin-top: 8px; padding: 12px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--canvas); font: 12px/18px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.send > div { display: grid; gap: 8px; }
+.send .btn { justify-self: start; }
+.callout .field { margin-top: 12px; }
+.stack { display: grid; gap: 8px; } .stack .row { flex-wrap: wrap; }
+/* The hidden picker keeps its place, so the page doesn't move while typing. */
+.mode-slot { display: grid; align-items: center; justify-items: start; min-width: 0; } .mode-slot > * { grid-area: 1 / 1; }
+.plan-only .modes { visibility: hidden; }
+.actions { position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; gap: 12px; min-height: 61px; margin-bottom: -24px; padding: 12px 0; border-top: 1px solid var(--line); background: var(--canvas); }
+main:has(.actions) { scroll-padding: 72px 0; }
+h1[tabindex="-1"] { outline: none; }
 .plan { counter-reset: step; }
 .plan li { counter-increment: step; position: relative; display: grid; gap: 4px; padding: 16px 0 16px 40px; border-bottom: 1px solid var(--line); }
 .plan li::before { content: counter(step); position: absolute; left: 0; top: 16px; width: 24px; font: 600 15px/22px var(--head); color: var(--muted); font-variant-numeric: tabular-nums; }
