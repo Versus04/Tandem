@@ -1,0 +1,48 @@
+# Types and reads windows on a temporary Windows machine at GitHub, never on a person's desktop.
+name: Desktop
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keyboard:
+    name: Type and save in Notepad
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: powershell
+        run: ./ci/notepad.ps1
+
+  read:
+    name: Read a window with Tandem
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: powershell
+        run: ./ci/desktop-checks.test.ps1
+      - run: cargo build --release -p ui-probe
+      - shell: powershell
+        run: |
+          . ./ci/desktop-checks.ps1
+          Assert-HostedRunner
+          $editor = Start-Process notepad -PassThru
+          try {
+            Start-Sleep 3
+            $json = ./target/release/ui-probe.exe --process notepad --runs 3
+            Assert-ProbeResult $LASTEXITCODE $json
+            $json
+          } finally {
+            if (!$editor.HasExited) { Stop-Process -InputObject $editor }
+          }

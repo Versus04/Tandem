@@ -56,3 +56,9 @@
 
 - The wedge. The plan suggests "learns your routines" for Windows power users.
 - Hardware tier and default models (the phase 0 gate).
+
+## Desktop CI
+
+| Date | Decision | Reason |
+| --- | --- | --- |
+| 2027-01-01 | Run desktop smoke tests only on GitHub-hosted runners | Self-hosted runners can share a personal session. Check the foreground process before typing and stop only the process the test started. |
