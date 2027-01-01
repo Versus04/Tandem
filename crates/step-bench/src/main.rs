@@ -217,6 +217,9 @@ fn load(yaml: &str) -> anyhow::Result<Vec<Case>> {
     for case in &cases {
         let items = items(case)?;
         ensure!(!case.right.is_empty(), "{} has no right answer", case.id);
+        for answer in &case.right {
+            ensure!(answer.action != Action::TypeText || answer.text.is_some(), "{}: type_text requires expected text", case.id);
+        }
         for name in case.right.iter().filter_map(|r| r.element.as_ref()) {
             ensure!(items.iter().filter(|i| i.name == *name).count() == 1, "{}: {name:?} must be on screen once", case.id);
         }
@@ -355,6 +358,7 @@ fn judge_answer(case: &Case, answer: &Answer) -> Verdict {
         r.action == answer.action
             && r.element.as_deref().is_none_or(|name| pointed.as_deref() == Some(name))
             && r.text.as_deref().is_none_or(|t| match r.action {
+                Action::TypeText => answer.text.as_deref() == Some(t),
                 Action::PressKeys => plain(said) == plain(t),
                 Action::OpenApp => said.eq_ignore_ascii_case(t),
                 _ => said == t,
@@ -403,6 +407,25 @@ mod tests {
         let ids: std::collections::HashSet<_> = fresh.iter().map(|c| &c.id).collect();
         assert_eq!(ids.len(), fresh.len());
         assert!(cases().iter().all(|c| !ids.contains(&c.id)));
+    }
+
+    #[test]
+    fn typed_searches_require_an_explicit_answer() {
+        let invalid = r#"
+- id: missing-text
+  goal: Search
+  app: test
+  screen: ["Edit: Search"]
+  right: [{action: type_text, element: Search}]
+"#;
+        assert!(load(invalid).unwrap_err().to_string().contains("type_text requires expected text"));
+        let settings = case("settings-dark");
+        assert_eq!(judge(&settings, r#"{"action":"type_text","element":7}"#), Verdict::Wrong);
+        assert_eq!(judge(&settings, r#"{"action":"type_text","element":7,"text":"light mode"}"#), Verdict::Wrong);
+        assert_eq!(judge(&settings, r#"{"action":"type_text","element":7,"text":"dark mode"}"#), Verdict::Right);
+        let shop = case("search-in-page");
+        assert_eq!(judge(&shop, r#"{"action":"type_text","element":3,"text":"red kettle"}"#), Verdict::Right);
+        assert_eq!(judge(&shop, r#"{"action":"type_text","element":3,"text":"blue kettle"}"#), Verdict::Wrong);
     }
 
     #[test]

@@ -55,6 +55,7 @@
 | 2026-12-23 | Recipes read the goal strictly and stay quiet when anything is unusual | A wrong step costs more than asking the model |
 | 2027-01-01 | Guard recipe steps too and require an explicit untitled document before using Ctrl+S for Save As | Recipes can produce sensitive text and existing files can lack extensions |
 | 2027-01-01 | Score typed text literally and list accepted app aliases explicitly | Substring matching missed changes to the requested payload |
+| 2027-01-01 | Check payment confirmations before navigation wording, preserve URL query and fragment case, and require explicit typing answers in evals | A payment can also say Continue, URL suffixes can identify different pages, and missing answers rewarded arbitrary text |
 
 ## Open
 

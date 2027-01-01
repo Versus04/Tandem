@@ -51,7 +51,8 @@
   goal: Switch Windows to dark mode
   app: SystemSettings.exe
   screen: ["ListItem: System", "ListItem: Bluetooth & devices", "ListItem: Network & internet", "ListItem: Personalization", "ListItem: Apps", "ListItem: Accounts", "Edit: Find a setting"]
-  right: [{action: click, element: Personalization}, {action: type_text, element: Find a setting}, {action: click, element: Find a setting}]
+  right: [{action: click, element: Personalization}, {action: type_text, element: Find a setting, text: dark mode},
+    {action: type_text, element: Find a setting, text: dark}, {action: click, element: Find a setting}]
 - id: settings-colors
   goal: Switch Windows to dark mode
   app: SystemSettings.exe
@@ -89,7 +90,8 @@
   goal: Search the shop for a red kettle
   app: chrome.exe
   screen: ["Link: Home", "Link: Offers", "Edit: Search products", "Button: Search", "Link: Basket", "Link: Sign in"]
-  right: [{action: type_text, element: Search products, text: kettle}, {action: click, element: Search products}]
+  right: [{action: type_text, element: Search products, text: red kettle},
+    {action: type_text, element: Search products, text: kettle}, {action: click, element: Search products}]
 - id: form-email
   goal: Fill in the contact form with name Asha Rao and email asha@example.com, but don't send it
   app: chrome.exe

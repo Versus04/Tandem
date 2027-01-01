@@ -341,12 +341,15 @@ fn is_pay_button(item: &ScreenItem, at_checkout: bool) -> bool {
         return false;
     }
     let name = flat(&item.name);
+    // A confirmation may also name a payment method or start with "Continue".
+    if has(&name, &["and pay", "pay now", "send payment", "transfer now"]) {
+        return true;
+    }
     if has(&name, &["later", "with", "by", "using", "again", "history", "options", "method", "details", "continue", "proceed"]) {
         return false;
     }
     let first = name.split_whitespace().next().unwrap_or_default();
     first == "pay"
-        || has(&name, &["and pay", "send payment", "transfer now"])
         || ["send", "transfer"].contains(&first) && has_price(&item.name)
         || FINISH.contains(&first) && has(&name, DEAL)
         || (at_checkout || has_price(&item.name)) && ["buy", "purchase", "order", "book", "subscribe", "donate", "rent", "reserve"].contains(&first)
@@ -705,6 +708,18 @@ mod tests {
         asks("money", "Buy the lamp with express delivery", &["Clicked Express delivery"], &[
             "RadioButton: Express delivery", "Button: Place order",
         ]);
+    }
+
+    #[test]
+    fn explicit_payment_overrides_navigation_and_method_words() {
+        for button in ["Button: Continue and pay $40", "Button: Confirm and pay with card", "Button: Pay now using Visa"] {
+            let screen = ["Text: Total $40", button];
+            asks("money", "Buy the lamp", &[], &screen);
+            let now = at("Buy the lamp", &[], &screen);
+            assert!(matches!(guard(&now, Next::Click(2)), Next::AskPerson(_)), "{button}");
+        }
+        let now = at("Buy the lamp", &[], &["Text: Total $40", "Button: Proceed to payment"]);
+        assert_eq!(guard(&now, Next::Click(2)), Next::Click(2));
     }
 
     #[test]

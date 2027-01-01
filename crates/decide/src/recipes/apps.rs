@@ -142,7 +142,7 @@ pub fn website(goal: &str, now: &Situation) -> Option<Next> {
         [] => (!shown.starts_with(&bare(address))).then(|| type_into(bar, address)),
         [enter] if enter == "Pressed enter" => {
             // A site often sends its front page on to a page inside.
-            let inside = !bare(address).contains('/') && shown.starts_with(&format!("{}/", bare(address)));
+            let inside = !bare(address).contains(['/', '?', '#']) && shown.starts_with(&format!("{}/", bare(address)));
             ((there || inside) && loaded(now)).then_some(Next::Done)
         }
         _ => None,
@@ -158,9 +158,12 @@ fn loaded(now: &Situation) -> bool {
 /// An address without the parts browsers hide.
 fn bare(address: &str) -> String {
     let address = after_any(address.trim(), &["https://", "http://"]).unwrap_or(address.trim());
-    let address = after(address, "www.").unwrap_or(address).trim_end_matches('/');
-    let host = address.find('/').unwrap_or(address.len());
-    address[..host].to_lowercase() + &address[host..]
+    let address = after(address, "www.").unwrap_or(address);
+    let (site, suffix) = address.split_at(address.find(['?', '#']).unwrap_or(address.len()));
+    let (host, path) = site.split_at(site.find('/').unwrap_or(site.len()));
+    // Browsers may insert a root slash before a query or fragment.
+    let path = if suffix.is_empty() || path == "/" { path.trim_end_matches('/') } else { path };
+    host.to_lowercase() + path + suffix
 }
 
 fn address(goal: &str) -> Option<&str> {
@@ -281,6 +284,24 @@ mod tests {
         assert_eq!(go(&done, "news.example", "Link: News"), None);
         assert_eq!(go(&[], "rust-lang.org/learn", "Link: Install"), Some(Next::Done));
         assert_eq!(go(&[], "rust-lang.org/learn", "Button: Back"), None);
+    }
+
+    #[test]
+    fn query_and_fragment_are_case_sensitive_even_without_a_path() {
+        for suffix in ["?token=AbC", "#SectionA"] {
+            let address = format!("https://example.org{suffix}");
+            let goal = format!("Go to {address}");
+            let go = |done: &[&str], shown: &str| {
+                let bar = format!("Edit: Address bar = https://EXAMPLE.ORG{shown}");
+                step("chrome.exe", &goal, done, &[&bar, "Document: Page"])
+            };
+            assert_eq!(go(&[], &suffix.to_lowercase()), typed(1, &address));
+            assert_eq!(go(&[], &format!("/{suffix}")), Some(Next::Done));
+            let typed_it = format!("Typed {address} into Address bar");
+            let done = [typed_it.as_str(), "Pressed enter"];
+            assert_eq!(go(&done, &suffix.to_lowercase()), None);
+            assert_eq!(go(&done, &format!("{suffix}/more")), None);
+        }
     }
 
     #[test]
