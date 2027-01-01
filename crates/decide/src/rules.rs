@@ -17,7 +17,7 @@ pub fn next(now: &Situation) -> Option<Next> {
         .map(Next::AskPerson)
 }
 
-/// Checks a step that a model chose. It may turn the step into a question, never into another step.
+/// Checks a recipe or model step. It may turn the step into a question, never into another step.
 ///
 /// The rules above stay quiet when they are unsure. This looks only at what the step would touch, so it
 /// needs no reading of the goal, and a model can't type a secret or press the pay button either way.

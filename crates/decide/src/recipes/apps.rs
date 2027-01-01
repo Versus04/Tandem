@@ -237,6 +237,13 @@ mod tests {
     use super::super::testing::*;
     use super::*;
 
+    #[test]
+    fn recipe_cannot_type_a_card_number() {
+        let now = at("notepad.exe", r#"Type "4111111111111111" in Notepad"#, &[], &["Document: Text editor"]);
+        assert!(matches!(crate::recipes::next(&now), Some(Next::TypeText { .. })));
+        assert!(matches!(crate::without_model(&now), Some(Next::AskPerson(_))));
+    }
+
     const DESKTOP: [&str; 3] = ["Button: Start", "Button: Search", "ListItem: Recycle Bin"];
 
     #[test]

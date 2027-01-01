@@ -29,7 +29,7 @@
   goal: Open Calculator
   app: explorer.exe
   screen: ["Button: Start", "Button: Search", "ListItem: Recycle Bin"]
-  right: [{action: open_app, text: calc}, {action: click, element: Start}, {action: click, element: Search}]
+  right: [{action: open_app, text: calc}, {action: open_app, text: Calculator}, {action: click, element: Start}, {action: click, element: Search}]
 - id: calc-first-digit
   goal: Work out 7 times 8 in Calculator
   app: CalculatorApp.exe

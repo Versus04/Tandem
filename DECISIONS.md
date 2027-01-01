@@ -53,6 +53,8 @@
 | 2026-12-23 | The model picks an element by name, not by number | Small models copy a word more reliably than they match a number |
 | 2026-12-23 | Rules decide before the model, and check its answer after | No model ever asked the person when it had to. The rules can only ask, so text on a screen can't make them act |
 | 2026-12-23 | Recipes read the goal strictly and stay quiet when anything is unusual | A wrong step costs more than asking the model |
+| 2027-01-01 | Guard recipe steps too and require an explicit untitled document before using Ctrl+S for Save As | Recipes can produce sensitive text and existing files can lack extensions |
+| 2027-01-01 | Score typed text literally and list accepted app aliases explicitly | Substring matching missed changes to the requested payload |
 
 ## Open
 

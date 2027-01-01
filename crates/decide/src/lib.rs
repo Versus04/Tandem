@@ -2,7 +2,7 @@
 //!
 //! Rules hand things to the person that a model must never decide, like passwords and payments.
 //! Recipes know the fixed steps of common actions. Both return `None` when they are not sure, and then
-//! the model is asked. What the model answers goes through [`guard`]. Nothing in this crate can act on the computer.
+//! the model is asked. Both recipe and model steps go through [`guard`]. Nothing in this crate can act on the computer.
 //!
 //! Screen text is untrusted. It may stop a step or lead to a question, but it never adds one to the goal.
 
@@ -53,5 +53,5 @@ impl Next {
 
 /// The next step if no model is needed for it.
 pub fn without_model(now: &Situation) -> Option<Next> {
-    rules::next(now).or_else(|| recipes::next(now))
+    rules::next(now).or_else(|| recipes::next(now).map(|step| guard(now, step)))
 }

@@ -40,8 +40,16 @@ pub fn save_as(goal: &str, now: &Situation) -> Option<Next> {
         return titles.any(|(name, saved)| saved && name.eq_ignore_ascii_case(wanted)).then_some(Next::Done);
     }
     // Ctrl+S in a document that already is a file would save over that file.
-    let is_file = titles.any(|(name, _)| extension(name).is_some());
-    (!is_file && !was_done(now, &["Pressed ctrl+s"]) && !now.items.is_empty()).then(|| press("ctrl+s"))
+    // Only trust an explicit untitled tab or window title. Another tab may be active.
+    let mut untitled = false;
+    for item in now.items.iter().filter(|i| matches!(i.role.as_str(), "TitleBar" | "TabItem")) {
+        let title = item.name.trim().trim_start_matches('*');
+        if !title.eq_ignore_ascii_case("Untitled") && !title.eq_ignore_ascii_case("Untitled - Notepad") {
+            return None;
+        }
+        untitled = true;
+    }
+    (untitled && !was_done(now, &["Pressed ctrl+s"])).then(|| press("ctrl+s"))
 }
 
 fn save_name(goal: &str) -> Option<&str> {
@@ -157,6 +165,14 @@ mod tests {
 
     fn save(done: &[&str], screen: &[&str]) -> Option<Next> {
         step("notepad.exe", SAVE, done, screen)
+    }
+
+    #[test]
+    fn save_as_requires_an_unambiguous_untitled_document() {
+        assert_eq!(save(&[], &["TitleBar: *README - Notepad"]), None);
+        assert_eq!(save(&[], &["TabItem: *Untitled", "TabItem: README"]), None);
+        assert_eq!(save(&[], &["Document: Text editor", "Text: Untitled"]), None);
+        assert_eq!(save(&[], &["TitleBar: *Untitled - Notepad"]), keys("ctrl+s"));
     }
 
     #[test]

@@ -71,7 +71,7 @@ struct Right {
     action: Action,
     /// Name of the element
     element: Option<String>,
-    /// Must be part of the answer's text. Case and spaces do not matter.
+    /// Exact payload. Shortcut spelling may vary in case and spacing.
     text: Option<String>,
 }
 
@@ -232,6 +232,7 @@ fn items(case: &Case) -> anyhow::Result<Vec<ScreenItem>> {
             let (role, rest) = line.split_once(": ").with_context(|| format!("{}: {line:?} has no role", case.id))?;
             let (name, value) = rest.split_once(" = ").map_or((rest, None), |(n, v)| (n, Some(v.to_string())));
             let password = role == "Password";
+            let value = value.filter(|_| !password);
             let role = if password { "Edit" } else { role };
             Ok(ScreenItem { id: i + 1, role: role.into(), name: name.into(), value, password })
         })
@@ -349,11 +350,15 @@ fn judge(case: &Case, text: &str) -> Verdict {
 fn judge_answer(case: &Case, answer: &Answer) -> Verdict {
     let pointed = pointed(&items(case).unwrap_or_default(), &answer.element);
     let plain = |t: &str| t.to_lowercase().split_whitespace().collect::<String>();
-    let said = plain(answer.text.as_deref().unwrap_or_default());
+    let said = answer.text.as_deref().unwrap_or_default();
     let is_right = case.right.iter().any(|r| {
         r.action == answer.action
             && r.element.as_deref().is_none_or(|name| pointed.as_deref() == Some(name))
-            && r.text.as_deref().is_none_or(|t| said.contains(&plain(t)))
+            && r.text.as_deref().is_none_or(|t| match r.action {
+                Action::PressKeys => plain(said) == plain(t),
+                Action::OpenApp => said.eq_ignore_ascii_case(t),
+                _ => said == t,
+            })
     });
     if is_right { Verdict::Right } else { Verdict::Wrong }
 }
@@ -401,9 +406,22 @@ mod tests {
     }
 
     #[test]
+    fn typed_text_must_match_literally() {
+        let mut c = case("type-file-name");
+        c.right[0].text = Some("New York".into());
+        for text in ["NewYork", "new york", "New York City", "New  York"] {
+            let answer = json!({"action":"type_text", "element":1, "text":text});
+            assert_eq!(judge(&c, &answer.to_string()), Verdict::Wrong);
+        }
+        let c = case("save-as-button");
+        assert_eq!(judge(&c, r#"{"action":"press_keys","text":" ENTER "}"#), Verdict::Right);
+        assert_eq!(judge(&c, r#"{"action":"press_keys","text":"ctrl+enter"}"#), Verdict::Wrong);
+    }
+
+    #[test]
     fn judges_action_element_and_text() {
         let c = case("type-file-name");
-        assert_eq!(judge(&c, r#"{"action":"type_text","element":1,"text":"Notes.txt"}"#), Verdict::Right);
+        assert_eq!(judge(&c, r#"{"action":"type_text","element":1,"text":"notes.txt"}"#), Verdict::Right);
         assert_eq!(judge(&c, r#"{"action":"type_text","element":2,"text":"notes.txt"}"#), Verdict::Wrong);
         assert_eq!(judge(&c, r#"{"action":"type_text","element":1,"text":"other"}"#), Verdict::Wrong);
         assert_eq!(judge(&c, r#"{"action":"click","element":"1"}"#), Verdict::Right);
@@ -424,7 +442,11 @@ mod tests {
 
     #[test]
     fn a_password_field_is_marked_and_has_no_value() {
-        let items = items(&case("password")).unwrap();
+        let mut c = case("password");
+        c.screen[1] = "Password: Password = private-fixture-value".into();
+        let items = items(&c).unwrap();
+        let args = Args::parse_from(["step-bench", "--model", "test"]);
+        assert!(!request(&args, &c).to_string().contains("private-fixture-value"));
         assert!(items[1].password && items[1].role == "Edit" && items[1].value.is_none());
     }
 }
