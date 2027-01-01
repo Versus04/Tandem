@@ -48,6 +48,7 @@
 | 2026-12-23 | Figtree (`@fontsource-variable/figtree`, OFL) instead of Inter, one size larger | Inter looked generic. Figtree is friendlier and still clear at small sizes |
 | 2026-12-23 | Menus stay real `<select>` controls, styled with `appearance: base-select` | The system's menu ignored our look. This keeps the keyboard and screen reader behaviour without a menu library. An older web engine shows the system's menu |
 | 2026-12-23 | License is Apache-2.0 | As the plan suggested. Permissive, with a patent grant |
+| 2027-01-01 | Run desktop smoke tests only on GitHub-hosted runners | Self-hosted runners can share a personal session. Check the foreground process before typing and stop only the process the test started. |
 
 ## Open
 

@@ -30,10 +30,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - shell: powershell
+        run: ./ci/desktop-checks.test.ps1
       - run: cargo build --release -p ui-probe
       - shell: powershell
         run: |
-          Start-Process notepad
-          Start-Sleep 3
-          ./target/release/ui-probe.exe --process notepad --runs 3
-          exit $LASTEXITCODE
+          . ./ci/desktop-checks.ps1
+          Assert-HostedRunner
+          $editor = Start-Process notepad -PassThru
+          try {
+            Start-Sleep 3
+            $json = ./target/release/ui-probe.exe --process notepad --runs 3
+            Assert-ProbeResult $LASTEXITCODE $json
+            $json
+          } finally {
+            if (!$editor.HasExited) { Stop-Process -InputObject $editor }
+          }
